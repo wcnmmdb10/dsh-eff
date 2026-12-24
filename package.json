@@ -1,8 +1,8 @@
 {
   "name": "@local/dsh-eff",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "private": true,
-  "description": "效率工具（工作台）dsh-eff：把「任务卡 / 设计卡 / 观察与假设 / 行动预期 / 结果验证 / 复盘卡 / 案例卡 / 规则 H / 信念 B / 账本 / 周报」的轻量 markdown 工作台循环做成 DSH 插件——15 个 eff_* 工具（eff_recall 经验召回 / eff_task 自动 top3 / eff_believe·eff_beliefs 信念与修订 / eff_verify suspects / eff_digest 经验与信念 / eff 的 resume）；可审计、只追加不删、不自动升级、不预设讨喜。",
+  "description": "效率工具（工作台）dsh-eff：把「任务卡 / 设计卡 / 观察与假设 / 行动预期 / 结果验证 / 复盘卡 / 案例卡 / 规则 H / 信念 B / 协作台账 / 账本 / 周报」的轻量 markdown 工作台循环做成 DSH 插件——17 个 eff_* 工具（eff_team 协作台账 / eff_time 耗时粗算 / eff_recall 经验召回 / eff_task 自动 top3 / eff_believe·eff_beliefs 信念与修订 / eff_verify suspects / eff_digest 经验与信念 / eff 的 resume）；可审计、只追加不删、不自动升级、不预设讨喜。",
   "type": "module",
   "engines": {
     "dsh": "^0.3.0-rc.4"

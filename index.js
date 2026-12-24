@@ -477,7 +477,7 @@ export function apply(ctx, config = {}) {
       name: 'eff_team',
       host: 'independent',
       description:
-        '协作台账（v1.3；v1.4 加锁与对账）：{op: list|set|handoff|done|check}。list（只读）=成员/状态/卡点；set{member|session, doing|taskId?, status?, blocked?, next?}=建/更新成员行；handoff{from, to, content, taskId?}=交接；done{member|session}=标完成；check（只读）=与 .dsh-team/board.json、桥接白名单对账。写操作有本机文件锁；只写工作摘要（不写私聊/凭据）；不替代桥接/看板。',
+        '协作台账（v1.3；v1.4 加锁与对账；v1.4.1 修表异常）：只写工作摘要（不写私聊/凭据/私人内容；不替代桥接与看板，正式消息走桥、全局看板看 board.json））。{op: list|set|handoff|done|check}。list（只读）=成员/状态/卡点 + counts（含 unknown）+ issues（坏行/未知状态/>8 列/重复成员）；set{member|session, doing|taskId?, status?, blocked?, next?}=建/更新成员行（session 传 \'\' 可清空）；handoff{from, to, content, taskId?}=交接（from/to 都要在台账；保留接收方原卡点并追加）；done{member|session}=标完成（清 doing/卡点/next）；check=只读对账（看板/桥/台账）。写操作带本机锁（.team.lock，陈旧 10s 可抢，等 ≤1.5s 报错）。',
 
       parameters: obj(
         {
@@ -514,7 +514,7 @@ export function apply(ctx, config = {}) {
       name: 'eff_time',
       host: 'independent',
       description:
-        '耗时粗算（v1.3，只读）：{period?, taskId?, limit?} → 每个任务：等待分钟（建立→首个 action/outcome/checkpoint）、首末分钟（建立→最后事件，含挂机/并行/跨天）、action/outcome/复盘数、返工代理（outcome>1 或复盘>1 或 action≥4）；附 md 表与合计。从 ledger 时间戳算，不自动计时、不读系统空闲、不写账。',
+        '耗时粗算（v1.3；v1.4.1 修口径，只读）：{period?, taskId?, limit?} → 每个任务：等待分钟（建立→首个 action/outcome/checkpoint）、首末分钟（建立→最后事件，含挂机/并行/跨天）、action/outcome/复盘数、返工代理（outcome>1 或复盘>1 或 action≥4）；附 md 表与合计。**不给 period = 全部事件**；给了就必须是合法日期/年份/范围（倒序、坏日期、识别不出 → 报错，不静默当全部）；复盘数只计周期内。从 ledger 时间戳算，不自动计时、不读系统空闲、不写账。',
       parameters: obj(
         {
           period: { ...STR, description: '周期：如 2026-12-24 或 2026-12-24 ～ 2026-12-25；不给=全部事件' },

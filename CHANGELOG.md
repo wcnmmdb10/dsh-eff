@@ -1,5 +1,18 @@
 # CHANGELOG · dsh-eff
 
+## v1.4.1（2026-12-25 01:2x）——同事 01:06 bug 清单 6 组修复（口径 / 校验，不改数据格式）
+
+同事对 v1.3/1.4 读码式审查提 6 组（P0 三组 + P1 三组）；修时不改卡片/账本格式、不新增工具（仍 17 工具）、不动使用者工作台：
+
+1. **`eff_time` 口径矛盾（P0）**：`eff_time` 不给 period 实际被 `periodRangeOf(undefined)` 当成"今天"（store.js:653/1403–1405），而工具说明写"不给=全部事件" → 改为 `hasPeriod`：**不给 = 全部事件**（`period` 标签 `全部事件`，`inRange` 恒真）；`period` 非法（`2026-13-40`）、倒序（`2026-12-25 ～ 2026-12-24`）、识别不出（`不知道`）→ 抛错；`taskId` 未知 → 抛错。`eff_time` 说明同步。
+2. **`session_digest.mjs`（P0）**：`--date` 计算了 cutoff 但**从未过滤**（旧版会列今天全部会话）→ 按会话日志 mtime 日期真过滤；`--out` 相对路径无条件拼 `工作台\` → 相对工作区根（`主 AI/`）；`--since-hours 0` 被 `Number(...) || 24` 吃成 24 → `0` = 不限，非法/负数报错；新增 `--sessions a,b`（标题/短 id，绕日期）；标题 `|` 转义；title 取 `session/title` 事件（fallback 首条用户文字）。
+3. **`timeReport` 复盘数（P0）**：`retroFiles.filter(f => f.name.startsWith(id))` 不过滤周期且前缀会撞（`T-…-1` 撞 `T-…-10`）→ `startsWith(`${id}-`)` 且复盘卡 mtime 日期在周期内（不给 period = 全部）；`retroInRange` 同 `timeReport` 口径。
+4. **`team.md` 异常（P1）**：`parseTeam` 静默忽略 >8 列行/未知状态/重复成员 → 单列 `issues`（行号+原因）；`counts.unknown`；`eff_team`（list/set/check）都返回 `issues`；重复成员 `set` 仍只改首行但 `issues` 里报出（不静默改坏 `teamList`）；`writeTeam` 遇到异常表拒写（validate-before-write）。
+5. **`eff_team` 动作（P1）**：`set` 的 `session:''` 旧值被 `=== undefined ? old : (… || '—')` 吞掉、清不掉 → `a.session === ''` 时清为 `—`；`done` 旧版不清 `next` → 一并清 `—`；`handoff` 旧版不校验 `from` 且直接**覆盖**接收方 blocked → 先查 `to` 再查 `from`（缺 → `找不到 from「…」`），原 blocked 追加保留（`旧卡点；等 from：content`）。
+6. **`periodRangeOf` 与周报 `teamChanges`（P1）**：日期不合法/倒序不报错、`2026-99-99` 静默当合法 → 加 `validYmd` + `invalid`/`reversed`/`empty` 标记；`createDigest` 在 `range.parsed=false` 时 `teamChanges: null`（旧版 `handoffs: 0` 与 `—` 并存）。
+
+测试：新增 **`_test_v15.mjs` 46/46**（A eff_time 口径/校验 11；B 复盘周期+前缀 4；C team 异常 9；D session 清空/handoff/done/list 只读 7；E digest null 5；F session_digest 10）；全套 **`_test` 138 / `_test_v11` 80 / `_test_v111` 93 / `_test_v112` 46 / `_test_v12` 231 / `_test_v13` 75 / `_test_v14` 87 / `_test_v15` 46 = 796**，`_validate` **45**；`_fixture`/使用者工作台未动（测试只动 _fixture 副本）。档：`CHANGELOG.md` §十六。
+
 ## v1.4.0（2026-12-25 01:07）——引用对账(cited/how) + 复犯候选 + 别名召回 + team 锁/check + 周报健康趋势
 
 用户 00:5x 拍板三件 + 独立评审 00:38 提案最小落地（只追加、不改既有卡/账格式；不自动改 B/H/C；复犯候选是词面近似提示，不升级为语义）：

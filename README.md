@@ -6,7 +6,8 @@
 > v1.1（2026-12-24 18:40）：按用户给 GPT 的路线图先做 v1.1「环境观察·事实与假设区分·行动预期·结果验证」——加 `eff_observe`/`eff_expect`/`eff_verify` 三工具（12 工具）。
 > **v1.2（最小，2026-12-24 20:20）**：用户「先做最基本的 1.2，其他复杂的东西暂时不要动」→ 只做三件：`eff_recall` 经验召回、`eff_task` 自动附 **top3** 相关经验（只提示）、`eff` 总览加 `resume`（上次做到哪）；**13 工具**。信念层/度量/跨进程测试/digest 改/publish 发版暂不做；1.3/2.0 未动。
 > **v1.2 完整（1.2.2，2026-12-24 23:45）**：用户 23:28「你先把 1.2 完整跑出来」「做出来」→ 按设计稿把 v1.2 做完：**信念层**（`工作台/beliefs.md` + `eff_believe`/`eff_beliefs` + 修订史/依据引用校验/待复核/上限 40）、**证据→suspects**（`eff_verify` refuted/partial 提示相关 B/C/H，不自动改）、**`eff_digest` 经验与信念**（本周期 B 新增/修订、新 H/C、待复核）、**`eff_recall` 含信念 B**（查询词覆盖率打分 + 状态/同任务小加权；显式召回记 1 行 `recall`；`eff_task` 自动 top3 不记账）、`overview.v12`、`eff_find` 加 scope `beliefs`、跨进程（新 node 进程）召回测试、使用者工作台回填 B-01..B-03 与一次修订。15 工具 / 630 测试。见 §五-补 v1.2.2。
-> **v1.3.0（2026-12-25 00:2x，最小组合）**：用户 00:15「最小组合，顺便搓 1.3 设计稿」→ 按二期利弊分析取最小组合：**`eff_team` 协作台账**（`工作台/team.md`；list/set/handoff/done；只写工作摘要）、**`eff_time` 耗时粗算**（只读；等待/首末/跨天/返工代理；不做图/UI）、**`digest` 协作段**、`overview.v13`、`eff_find` 加 scope `team`、**`tools/session_digest.mjs` 只读会话草稿**（写 `工作台/inbox-sessions/`，不写账本/不进插件）；**17 工具 / 663 测试 + 45 校验**。外部服务/UI/甘特图/自动入账/自动认领仍不做。见 §五-补 v1.3.0。
+> **v1.4.1（2026-12-25 01:2x，同事 01:06 bug 清单 6 组）**：① `eff_time` 默认 **全部事件**（旧默认其实是"今天"）、非法/倒序/识别不出 period 直接报错、复盘数按 `T-…-` 前缀且只算周期内（复盘卡 mtime 日期；不给 period=全部）；② `session_digest.mjs（主仓 tools/，本仓库不分发）`：`--date` 真过滤、`--out` 相对→`主 AI/`（旧版拼成 `工作台\工作台\`）、`--since-hours 0`=不限、`--sessions` 按标题/短 id、`|` 转义、title 取 `session/title`；③ `team.md` 手改异常单列 `issues`（>8 列/未知状态/重复成员）不再静默；`counts.unknown`；④ `set session:''` 真清空、`done` 清 `next`、`handoff` 校验 `from` 并保留原卡点；⑤ `periodRangeOf` 校验日期合法/倒序；⑥ 周报 `teamChanges` 未识别 period 返回 `null`（不再假装 0）。新增 `_test_v15` **46**；合计 **796+45**。
+> **v1.3.0（2026-12-25 00:2x，最小组合）**：用户 00:15「最小组合，顺便搓 1.3 设计稿」→ 按二期利弊分析取最小组合：**`eff_team` 协作台账**（`工作台/team.md`；list/set/handoff/done；只写工作摘要）、**`eff_time` 耗时粗算**（只读；等待/首末/跨天/返工代理；不做图/UI）、**`digest` 协作段**、`overview.v13`、`eff_find` 加 scope `team`、**`session_digest.mjs（主仓 tools/，本仓库不分发）` 只读会话草稿**（写 `工作台/inbox-sessions/`，不写账本/不进插件）；**17 工具 / 663 测试 + 45 校验**。外部服务/UI/甘特图/自动入账/自动认领仍不做。见 §五-补 v1.3.0。
 > **v1.4.0（2026-12-25 01:07，用户 00:5x 拍板三件）**：独立评审提案最小落地——① **引用对账**：`eff_verify` / `eff_retro` 可选 `cited` + `how`（校验存在性、写账本；`eff` 的 `v14` 与周报 §7 统计 cited / 零引用 H / 待复核 B）；② **复犯候选**：`eff_retro` 与周报 §7 按 gap/cause 词面比已有 H/B/C（只提示，不自动改）；③ **别名/近义召回**：`eff_recall` 同义词组（`why` 标 `原名~别名`）；④ **`eff_team` 本机锁 + `check` 只读对账**（看板/台账/桥）；⑤ **周报 §7 健康与趋势**（与上一份 counts 对比）；⑥ 修 `appendLedger` 白名单吞扩展字段（v1.2.3 的 before/after 此前未真正落账）。**17 工具 / 750+45 测试**；见 `五-补`。
 > **v1.3.1（2026-12-25 00:41，收尾）**：自用试跑 + `session_digest` 默认筛噪（`--all` 全量 / `--exclude` 排除归档旧会话）+ 文档收口；**插件 17 工具 / store / index 未动**（663+45 测试不变）；独立评审 00:38 自动层提案 → 1.4 候选·未做。
 > **v1.2.3（2026-12-25 00:1x）**：独立评审独立验收 1.2.2 六项修复（信念表完整性/写后全表读回+失败回滚、账本存完整 before/after+taskId、精确引用+同任务 B 反查、pickBullet 括号+召回不记原话、digest 新 H 按新增 ID+动态基线、`_fixture` 全合成+jsonl 扫描）——见 §五-补 v1.2.3。
@@ -41,8 +42,8 @@
 | `eff_heuristic` | 规则 H：`op=list/add/update/falsify`；add 自动取下一个 H 号；falsify 标已证伪并保留反例 | add：`rule`；update/falsify：`id` |
 | `eff_digest` | 写周报 `工作台/meta/YYYY-MM-DD-第N次-试跑周报.md`；自动统计 + 可选 realTasks 表/重复错/观察方式/下周/悬着 | —（建议至少给 observation/next） |
 | `eff_find` | `{query?, scope?, limit?}`：无 query=索引；有 query=检索（文件+行号+片段）；scope 含 `team`（v1.3） | — |
-| `eff_team` | **协作台账（v1.3，多 AI 用）**：`op=list`（默认；只读：不写账本）｜`set`（建/更新成员行：member\|session、doing\|taskId、status、blocked、next）｜`handoff`（from→to：接收方→等回执+卡点=等 from：…）｜`done`（标完成）；写 `工作台/team.md` + `team_set`/`handoff`/`team_done` 账；**只写工作摘要（不写私聊/凭据）**；不替代桥接/看板 | set: member 或 session；handoff: from、to、content；done: member 或 session |
-| `eff_time` | **耗时粗算（v1.3，只读）**：`{period?, taskId?, limit?}` → 等待分钟/首末分钟/跨天/action/outcome/复盘/返工代理 + `md` 小表；从 ledger 时间戳算（含等待/挂机/并行；只覆盖记账了的事件）；不做图/UI | — |
+| `eff_team` | **协作台账（v1.3 / v1.4.1 校正）**：`op=list`（默认；只读：不写账本；含 `issues`/`counts`含 `unknown`）｜`set`（建/更新成员行：member\|session、doing\|taskId、status、blocked、next；`session:''` 真清空）｜`handoff`（from→to；校验 `from` 存在；接收方原卡点保留追加）｜`done`（清 next）｜`check`（只读对账台账 vs 看板/桥）。写 `team.md` 本机锁（并发/报错不丢行；陈旧锁 >10s）；只写工作摘要，不替代桥接/看板 | 会改 `team.md`（`list`/`check` 只读）；非并发 |
+| `eff_time` | **耗时粗算（v1.3 / v1.4.1 校正，只读）**：`{period?, taskId?, limit?}` → 等待分钟/首末分钟/跨天/action/outcome/复盘/返工代理 + `md` 小表；**不给 period = 全部事件**（`period:'全部事件'`）；非法/倒序/识别不出的 period 报错；复盘只计 `T-…-` 前缀且 mtime 在周期内的复盘卡。粗算含等待/挂机/并行；只覆盖记账了的 | 只读 |
 | `eff_recall` | 经验召回：`{query? 或 taskId?, limit?}` → 从 规则 H / 案例 C / 观察 O / 预期 E 找相关经验（命中词数↓→同任务优先→新的在前（id 数字比）；limit 默认 5 上限 10）；真只读（不建目录、不写账本） | query 或 taskId |
 | `eff_believe` | **信念 B（v1.2）**：不给 `id` = 新建 `B-NN`（陈述/范围/依据/置信 必填；`依据`建议含 `O-/E-/C-/H-` 引用，找不到的引用给 warnings 不拦）；给 `id` = 修订（至少改一项 + `reason` 必填；不改就报错；旧→新记 `belief_revised` 账本；`B-05` 最多 40 条） | 新建：`statement`、`scope`、`basis`、`confidence`；修订：`id`、`reason` |
 | `eff_beliefs` | 看信念：无参=列表+计数；`{id}`=详情（`basisRefs` 逐条标存在/状态、`warnings`、修订史、来源）；`{query?, status?, limit?}`=筛 | — |
@@ -72,7 +73,7 @@
 - **不编经历**：没验证的写"没验证"；证据/数字/路径要给；ledger 只追加（前 N 行逐字不变）。
 - **不预设讨喜、不自动升级**：III 级（改学习方法）只记录、要人审；不自动改 prompt/人设/规则。
 - **人是主体**：规则是工作现场的经验，不是对人的规定；无效/反例留着（H-13 精神）；"写不出"就写"没印象/没查"。
-- **已放开的边界（用户 2026-12-25 00:09 拍板）**：`eff_team` 协作台账 **已在 v1.3.0 落地**；**已落地（最小版）**：时间追踪粗算（`eff_time`；不做图/UI）、DSH 会话**只读草稿**（`tools/session_digest.mjs` → `工作台/inbox-sessions/`；不写账本/不进插件/不自动认领）；**仍未做**：甘特图、多用户、外部服务/付费 API（用前须明确授权与预算、先说清费用与数据去向）；自动入账/自动摘要不做。
+- **已放开的边界（用户 2026-12-25 00:09 拍板）**：`eff_team` 协作台账 **已在 v1.3.0 落地**；**已落地（最小版）**：时间追踪粗算（`eff_time`；不做图/UI）、DSH 会话**只读草稿**（`session_digest.mjs（主仓 tools/，本仓库不分发）` → `工作台/inbox-sessions/`；不写账本/不进插件/不自动认领）；**仍未做**：甘特图、多用户、外部服务/付费 API（用前须明确授权与预算、先说清费用与数据去向）；自动入账/自动摘要不做。
 
 ### v1.4 用法补充（cited/how、复犯候选、别名召回、team 锁/对账、周报健康）
 
@@ -81,6 +82,14 @@
 - **别名召回**：`eff_recall` 自带常见同义/近义组（验证↔对账↔核验、锁↔并发、基线↔fixture、复犯↔重复…）；命中且来自别名时 `why` 会标 `原名~别名`。不是词典，只是省得"换个说法找不到"。
 - **eff_team 锁 + 对账**：写 `team.md` 用本机锁（`team.md.lock`，并发/报错不丢行，陈旧锁 >10s 可抢）；`eff_team{op:"check"}` 只读对账台账 vs 看板/桥（issues 要处理；info 可选；看板/桥读不到只提示）。
 - **周报 §7 健康与趋势**：零引用 H、待复核 B、gap 复犯候选、cited/recall 计数，以及与上一份周报 `counts` 的对比（`trend`）；上一份没有 counts 注释时 `trend:null`。
+
+### v1.4.1 修正（口径 / 校验——同事 01:06 清单）
+
+- **`eff_time` 口径**：`period` 不给 = **全部事件**（旧版其实按"今天"算了）；`period` 给错（`2026-13-40` / 倒序 / 认不出）→ 直接报错；`taskId` 错 → 报错。复盘数只认 `T-…-` 前缀、且（给了 period 时）只看复盘卡 mtime 日期落在周期内的——跨天的旧复盘不再算到本轮。
+- **`session_digest.mjs`**：`--date` 现在真的按会话日志 mtime 日期过滤（旧版形同虚设）；`--out 相对路径` 相对工作区根（`主 AI/`），不再拼成 `工作台\工作台\…`；`--since-hours 0` = 不限（旧版被 `|| 24` 吃掉）；新增 `--sessions a,b`（按标题/短 id，绕日期）；标题写 `|` 会转义；`--date/--since-hours` 非法值报错退出。
+- **`team.md` 手改容错**：>8 列 / 未知状态 / 重复成员行 → `eff_team` 的 `issues` 逐行报出（不再静默当正常）；`counts.unknown` 记未知状态数；`eff_team check` 仍可独立对账。
+- **`eff_team` 动作**：`set session:""` 真清空会话列；`done` 同时清 `next`；`handoff` 先验 `from` 存在（缺 → 报错），接收方原有 `卡点` 追加保留而非覆盖。
+- **周报**：`beliefChanges`/`teamChanges` 在 period 识别不出时为 `null`（不再用 0 假装）；`teamChanges.handoffs` 只数周期内。
 
 ## 五、测试与验收
 
@@ -91,8 +100,9 @@ node _test_v11.mjs    # 80 passed, 0 failed（v1.1 新工具：observe/expect/ve
 node _test_v111.mjs   # 93 passed, 0 failed（v1.1.1：101 条编号压力 + 标题/分隔 + checkpoint + 预期解析/替换 + 基线快照）
 node _test_v112.mjs   # 46 passed, 0 failed（v1.1.2：R 目录解析 12 项 + S 结构校验 34 项；模拟 HOME 测默认，不碰使用者工作台）
 node _test_v13.mjs    # 75 passed, 0 failed（v1.3 最小组合：eff_team list 只读/set/handoff/done/异常表拒写；eff_time 粗算/返工/period；overview v13/find team/digest 协作段）
-node _test_v14.mjs    # 87 passed, 0 failed（v1.4：cited/how 校验与账本、复犯候选、别名召回、overview.v14、周报 §7 健康/trend、team 锁/check、appendLedger 透传；合计 750+45）
+node _test_v14.mjs    # 87 passed, 0 failed（v1.4：cited/how 校验与账本、复犯候选、别名召回、overview.v14、周报 §7 健康/trend、team 锁/check、appendLedger 透传；合计 750+45（v1.4.0 时；v1.4.1 后 **796+45**））
 node _test_v12.mjs    # 231 passed, 0 failed（v1.2 完整+v1.2.3 修复：eff_recall 覆盖率打分/同任务/状态加权/阈值/信念 B/只读+recall 账；eff_task 自动 top3 不记账；eff_believe/eff_beliefs 正负/修订/上限/依据校验；eff_verify suspects；eff_digest 经验与信念；跨进程子进程召回；v1.2.1 回归 G 段）
+node _test_v15.mjs    # 46 passed, 0 failed（v1.4.1：eff_time 口径/校验、复盘周期+前缀、team 异常/清空/handoff/done/check、digest null、session_digest --date/--out/--since-hours/--sessions；合计 796+45）
 node _validate.mjs    # 45 passed, 0 failed（元数据/连接点/根目录文件/工作台存在性/_fixture/17 工具/测试文件）
 ```
 
@@ -190,7 +200,7 @@ node _validate.mjs    # 45 passed, 0 failed（元数据/连接点/根目录文�
 - 工作台是 md 文件（人可直接看/手改）；工具负责格式与追加，不做数据库/并发锁（单人单机用；并发写同一文件不做保护）。
 - `eff_find` 是逐行子串搜索（不建索引），工作台大起来后慢——量级到几百文件时再说。
 - 只在本机 DSH 0.3.0-rc.4 验证；不要拿到别的环境当"已测"。
-- 版本 1.3.0（2026-12-25；1.0.0 首发 → 1.0.1 独立评审第二轮 5 项 → 1.0.2 独立评审第三轮 3 项 → 1.1.0 用户路线图 v1.1：环境观察/事实与假设/行动预期/结果验证 → 1.1.1 独立评审第四轮 5 项 → 1.1.2 独立评审第五轮 2 项：目录解析严格化/预期结构统一校验 → **1.2.0 最小**：eff_recall 经验召回 + eff_task 自动 top3 + resume → **1.2.1**：纠错（周报数字排序/并列按数字/真只读/空词形状/F12 快照）→ **1.2.2**：v1.2 完整（信念层/suspects/digest 经验与信念/跨进程/回填 B）→ **1.2.3**：独立评审 6 项（表完整性+回滚/账本完整 before-after/精确引用/括号+不记原话/新 H 按新增 ID/fixture 全合成））。
+- 版本 1.4.1（2026-12-25；1.0.0 首发 → 1.0.1 独立评审第二轮 5 项 → 1.0.2 独立评审第三轮 3 项 → 1.1.0 用户路线图 v1.1：观察/预期/验证 → 1.1.1 独立评审第四轮 5 项 → 1.1.2 独立评审第五轮 2 项 → 1.2.0 最小 v1.2（eff_recall + 自动 top3 + resume）→ 1.2.1 自审纠错 → 1.2.2 完整 v1.2（信念 B/修订/suspects/度量/跨进程）→ 1.2.3 独立评审 6 项 → 1.2.4 收尾 → 1.3.0 最小组合（eff_team/eff_time/会话草稿）→ 1.3.1 收尾 → 1.4.0 cited/how·复犯候选·别名·team 锁/check·周报健康趋势 → 1.4.1 同事 6 组 bug 修复）。
 
 **v1.3.0（2026-12-25 00:2x，最小组合）**：
 
@@ -198,7 +208,7 @@ node _validate.mjs    # 45 passed, 0 failed（元数据/连接点/根目录文�
 
 1. **`eff_team`（协作台账）**：`工作台/team.md`（| id | 成员 | 会话 | 现在做 | 状态 | 最近活动 | 卡点/等谁 | 下一步/交接 |）；`op=list`（默认、只读）/`set`/`handoff`/`done`；解析全表+表头容错（id/编号）+异常表 issues→写操作拒写；写后全表读回、失败回滚；账本 `team_set`/`handoff`/`team_done`。**只写工作摘要**（不写私聊/凭据）；不替代桥接与 `.dsh-team/board.json`。
 2. **`eff_time`（耗时粗算，只读）**：等待=建立→首个 action/outcome/checkpoint；首末=建立→最后事件（含挂机/并行/跨天）；返工代理=outcome>1 或复盘>1 或 action≥4；给 `rows`/`totals`/`md`；**只覆盖记账了的事件**（早期卡无 `task_created` 显示 0 分钟——是低估，不是事实）。
-3. **`tools/session_digest.mjs`（只读会话草稿）**：只读本机 `~/.dsh/sessions/` 中 cwd=主 AI 的会话日志 → 抽 标题/轮数/用户消息数/工具 top6/错误首行/最后回复前 80 字 → 写 `工作台/inbox-sessions/<date>-session-digest.md`；**1.3.1**：默认筛空/无用户消息/全失败会话 + `--all` 全量 + `--exclude id1,id2` 排除指定会话（**草稿，不是记录**）；不写账本/不进插件/不含用户原文/不含思考流；看过再认领。
+3. **`session_digest.mjs（主仓 tools/，本仓库不分发）`（只读会话草稿）**：只读本机 `~/.dsh/sessions/` 中 cwd=主 AI 的会话日志 → 抽 标题/轮数/用户消息数/工具 top6/错误首行/最后回复前 80 字 → 写 `工作台/inbox-sessions/<date>-session-digest.md`；**1.3.1**：默认筛空/无用户消息/全失败会话 + `--all` 全量 + `--exclude id1,id2` 排除指定会话（**草稿，不是记录**）；不写账本/不进插件/不含用户原文/不含思考流；看过再认领。
 
 集成：`overview.v13{team, time}`、`eff_find` 索引/scope 含 `team`、`eff_digest` 加「协作（v1.3）」段 + `counts.team` + `teamChanges{handoffs, blocked}`；`team.md` 由 `ensureWorkbench` 自动建（旧工作台兼容）；`_fixture` 未动。
 
