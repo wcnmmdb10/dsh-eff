@@ -17,6 +17,21 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-eff-v12-'))
 const WB = path.join(tmp, '工作台')
 fs.cpSync(SRC, WB, { recursive: true })
 
+// 目录内容级快照（子目录 + 文件内容）：用来证明 `_fixture` 源目录全程未被改
+function snapshotDir(root) {
+  const out = []
+  const walk = (d) => {
+    for (const name of fs.readdirSync(d).sort()) {
+      const p = path.join(d, name)
+      if (fs.statSync(p).isDirectory()) walk(p)
+      else out.push(`${p.slice(root.length)}|${fs.readFileSync(p, 'utf8')}`)
+    }
+  }
+  walk(root)
+  return out
+}
+const SRC_BASELINE = JSON.stringify(snapshotDir(SRC))
+
 let pass = 0
 let fail = 0
 const fails = []
@@ -201,8 +216,57 @@ async function main() {
   const f1 = await call('eff_find', { query: '蓝鲸验证词' })
   ok(f1.total >= 2, 'F11 eff_find 旧检索仍正常（未被改）')
 
-  const SRCBefore = JSON.stringify(fs.readdirSync(SRC).sort())
-  eq(SRCBefore, JSON.stringify(fs.readdirSync(SRC).sort()), 'F12 _fixture 源目录未被改（只复制到临时目录跑）')
+  eq(JSON.stringify(snapshotDir(SRC)), SRC_BASELINE, 'F12 _fixture 源目录全程未被改（内容级快照对比）')
+
+  /* ---------- G. v1.2.1 纠错回归（只读 / 周报数字排序 / 新在前按数字 / 形状一致 / 自动召回边界） ---------- */
+  // G1 召回只读：拿一份干净 fixture 副本（本来没有 observations/expectations 目录）；eff_recall 后不许新增目录/文件
+  {
+    const WB2 = path.join(tmp, '工作台2')
+    fs.cpSync(SRC, WB2, { recursive: true })
+    const tools2 = {}
+    plugin.apply({ effect(fn) { fn() }, tools: { register(d) { tools2[d.name] = d; return () => {} } } }, { workbench: WB2 })
+    const call2 = (name, args) => tools2[name].execute(args ?? {}, { agent: { id: 'v12' } })
+    const dirsBefore = fs.readdirSync(WB2).sort()
+    ok(!dirsBefore.includes('observations') && !dirsBefore.includes('expectations'), 'G1a 干净副本本来没有 observations/expectations 目录')
+    const rG1 = await call2('eff_recall', { query: '引用' })
+    ok(rG1.hits.length > 0, 'G1b 干净副本召回有命中')
+    eq(fs.readdirSync(WB2).sort(), dirsBefore, 'G1c 召回只读：顶层目录不多不少（不建 observations/expectations）')
+    eq(fs.readFileSync(path.join(WB2, 'ledger.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean).length, 8, 'G1d 召回只读：账本仍 8 行')
+  }
+  // G2 周报排序按「第N次」的数字：第10次 不能排到第2次前（否则 lastDigest 取错）
+  {
+    for (let i = 2; i <= 10; i++) fs.writeFileSync(path.join(WB, 'meta', `2026-12-24-第${i}次-试跑周报.md`), `# 第${i}次\n`)
+    const o2 = await call('eff')
+    eq(o2.resume.lastDigest, '工作台/meta/2026-12-24-第10次-试跑周报.md', 'G2a lastDigest=第10次（数字排序，不被第2次..第9次截胡）')
+    fs.writeFileSync(path.join(WB, 'meta', '2026-12-25-第1次-试跑周报.md'), '# 次日晚\n')
+    const o3 = await call('eff')
+    eq(o3.resume.lastDigest, '工作台/meta/2026-12-25-第1次-试跑周报.md', 'G2b 跨天：日期优先 → lastDigest 取次日第1次')
+  }
+  // G3 「较新的在前」按数字比较（非补零 id：C-9 比 C-11 旧，不能字符串比成 C-9 新）
+  {
+    fs.writeFileSync(path.join(WB, 'cases', 'C-9-同词测试九.md'), '# 案例卡 C-9 · 同词测试九\n\n- **状态**：待验\n\n- **一句话**：同词测试\n')
+    fs.writeFileSync(path.join(WB, 'cases', 'C-10-同词测试十.md'), '# 案例卡 C-10 · 同词测试十\n\n- **状态**：待验\n\n- **一句话**：同词测试\n')
+    fs.writeFileSync(path.join(WB, 'cases', 'C-11-同词测试十一.md'), '# 案例卡 C-11 · 同词测试十一\n\n- **状态**：待验\n\n- **一句话**：同词测试\n')
+    const r3 = await call('eff_recall', { query: '同词测试', limit: 10 })
+    eq(r3.hits.slice(0, 3).map((h) => h.id), ['C-11', 'C-10', 'C-9'], 'G3 同分并列按数字 id 新在前：C-11 > C-10 > C-9')
+  }
+  // G4 空词路径形状与正常路径一致（kinds/note2 不缺席）
+  {
+    const r4 = await call('eff_recall', { query: '的' })
+    ok(r4.total === 0 && r4.hits.length === 0 && /没有能匹配的词/.test(r4.note), 'G4a 空词 query → 0 命中且提示换词')
+    ok(Array.isArray(r4.kinds) && typeof r4.note2 === 'string' && r4.kinds.includes('observation'), 'G4b 空词路径也有 kinds/note2（形状一致）')
+    const rN = await call('eff_recall', { query: '引用' })
+    ok(Array.isArray(rN.kinds) && typeof rN.note2 === 'string', 'G4c 正常路径有 kinds/note2')
+  }
+  // G5 eff_task 自动召回边界：任务标题/目标全是无关词 → total=0 + note 说明（不硬凑），任务照样建好
+  {
+    const r5 = await call('eff_task', { title: 'ZQX 甲癸', goal: 'QXZ 乙壬', next: '待定' })
+    ok(/^T-\d{8}-\d{3}$/.test(r5.id), 'G5a 无关词任务仍建好')
+    ok(r5.recall && Array.isArray(r5.recall.hits), 'G5b eff_task 返回带 recall')
+    ok(r5.recall.total === 0 && r5.recall.hits.length === 0 && /没找到相关经验/.test(r5.recall.note), 'G5c 无相关经验：total=0 + note 说明（不硬凑）')
+    const o4 = await call('eff')
+    eq(o4.resume.open[0].id, r5.id, 'G5d resume.open 新任务在前（id 大→新）')
+  }
 
   console.log(`\n== ${pass} passed, ${fail} failed ==`)
   if (fail) {

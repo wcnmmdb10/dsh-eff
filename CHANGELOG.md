@@ -1,5 +1,17 @@
 # CHANGELOG · dsh-eff
 
+## v1.2.1（2026-12-24 22:37）——自审纠错（用户 22:33「我需要你去纠错1.2版本」）
+
+自审 v1.2（读 `store.js`/`index.js`/测试 + 探针 `_probe_v12.mjs`）找到 **4 个真 bug + 1 个测试假断言**，已修并加回归（G 段 14 项）：
+
+1. **周报排序（`buildResume`）**：`metas.sort()` 字典序 → `第10次` 排到 `第2次..第9次` 前，`lastDigest` 取到第 9 次 → 新增 `digestSortKey`（日期优先 + 「第N次」按数字补零）；跨天取次日。
+2. **并列「新在前」（`recallExperience` 排序）**：`y.id < x.id` 字符串比 → 非补零 id 反了（`C-9` 被当比 `C-10` 新）→ 新增 `recallIdRank`（数字部分按数值；O/E = 日期×1e4+序号），同 rank 按 id 升序兜底。
+3. **`eff_recall` 真只读**：开头 `ensureWorkbench(wb)` 在缺 `observations`/`expectations` 等子目录时会**建目录**（探针：fixture 无两目录，召回后出现）→ 去掉该调用；`listDir`/`parseHeuristics`/`findTask` 本就容忍缺失。
+4. **空词路径形状**：`query` 全为停用词/单字时返回缺 `kinds`/`note2` → 提前写入，与正常路径一致。
+5. **测试假断言**：`_test_v12.mjs` F12 原为 `readdirSync(SRC)` 自比较（恒真）→ 改内容级 `snapshotDir(SRC)` 基线对比全程；新增 G 段：G1 干净副本只读（不建目录、账本 8 行）、G2 第10次+跨天、G3 `C-11>C-10>C-9`、G4 空词形状、G5 无关词任务 total=0+note+resume 新在前。
+
+测试：`_test.mjs` 138、`_test_v11.mjs` 80、`_test_v111.mjs` 93、`_test_v112.mjs` 46、`_test_v12.mjs` **94/94**、`_validate.mjs` **41/41**（1.2.1）→ 合计 **492**；`_fixture` 未动、使用者工作台未动（只读）。`package.json`/`_validate.mjs` → 1.2.1；`本仓库` 同步（重建+公开副本测试+commit+push）。无新固定安全规则（仅检索排序/只读实现修正）；独立评审复核未做（不在/无额度）。
+
 ## v1.2.0（2026-12-24 20:20）——最小 1.2：经验召回 + 自动 top3 + resume
 
 用户 20:00「先聊天，不开工。先做最基本的 1.2，其他复杂的东西暂时不要动」→「好」：只做三件、不动复杂东西。
@@ -8,35 +20,35 @@
 2. **`eff_task` 自动附 `recall`**：建卡后按「标题+目标」给 top3 相关经验（只提示）；返回新增 `recall:{hits,total,note}` 字段，旧字段不变（`note` 仍提示六条件等）。
 3. **`eff` 总览加 `resume`**：`{open:[{id,title,status,next}]（≤3 个进行中）, lastDigest, note}`——"上次做到哪"；旧 `counts` 形状/数值不变；`tools` 加 `eff_recall`；`flow` 提 `eff_recall`。
 4. 注册 **13 个工具**；`_test.mjs`/`_test_v11.mjs` A1 名单 → 13；`_validate.mjs` → 1.2.0 / 13 工具 / 41 项；`package.json` 1.2.0。
-5. **未做（用户：暂时不要动）**：信念层（`beliefs.md`/`eff_believe`/`eff_beliefs`/suspects/修订史/置信）、度量 `v11`/`v12`、`eff_digest` 改动、`eff_find` scope 扩展、跨进程（新 Node 进程）召回测试、`publish/dsh-eff` 同步与 GitHub push。
-6. **测试修复（非功能）**：`_test_v111.mjs` D 段原写死「真实工作台 confirmed=1」，真实工作台随后增长到 2 → 改为动态基线 `baseConfirmed/basePending/baseExp`（`_test_v111` 93/93）；`package.json` 曾被 PS5 写出 BOM → 去 BOM。
+5. **未做（用户：暂时不要动）**：信念层（`beliefs.md`/`eff_believe`/`eff_beliefs`/suspects/修订史/置信）、度量 `v11`/`v12`、`eff_digest` 改动、`eff_find` scope 扩展、跨进程（新 Node 进程）召回测试、`本仓库` 同步与 GitHub push。
+6. **测试修复（非功能）**：`_test_v111.mjs` D 段原写死「使用者工作台 confirmed=1」，使用者工作台随后增长到 2 → 改为动态基线 `baseConfirmed/basePending/baseExp`（`_test_v111` 93/93）；`package.json` 曾被 PS5 写出 BOM → 去 BOM。
 
-测试：`_test_v12.mjs` **80/80**（新）；`_test.mjs` **138/138**、`_test_v11.mjs` **80/80**、`_test_v111.mjs` **93/93**、`_test_v112.mjs` **46/46**、`_validate.mjs` **41/41**；合计 **478**。`_fixture` 未动；真实工作台未动（测试只用临时副本）。
+测试：`_test_v12.mjs` **80/80**（新）；`_test.mjs` **138/138**、`_test_v11.mjs` **80/80**、`_test_v111.mjs` **93/93**、`_test_v112.mjs` **46/46**、`_validate.mjs` **41/41**；合计 **478**。`_fixture` 未动；使用者工作台未动（测试只用临时副本）。
 
-边界：词法召回（近义/换说法可能漏）；top3 只是"可能相关"；resume 只列 ≤3 个进行中任务、最近周报只看 `meta/` 文件名；未做任何新固定安全规则；`publish/dsh-eff` 仍是 v1.1.2（未同步）。
+边界：词法召回（近义/换说法可能漏）；top3 只是"可能相关"；resume 只列 ≤3 个进行中任务、最近周报只看 `meta/` 文件名；未做任何新固定安全规则；`本仓库` 仍是 v1.1.2（未同步）。
 
 ## v1.1.2（2026-12-24 19:09）——独立评审 19:05 第四轮复验 2 项修复
 
-独立评审对 v1.1.1 独立复验：138+80+87+40=345 全过、隔离 DSH 原生管线 221 调用、101 O+101 E 条条读回、99/100/101 核验、checkpoint/标题/CRLF/`$` 字面/重复核验拒绝均过；真实工作台 5 任务/O-01/O-02/E-01/37 行有效 JSON、无 T-006/E-02 及账。但整版暂缓，提 2 项：
+独立评审对 v1.1.1 独立复验：138+80+87+40=345 全过、隔离 DSH 原生管线 221 调用、101 O+101 E 条条读回、99/100/101 核验、checkpoint/标题/CRLF/`$` 字面/重复核验拒绝均过；使用者工作台 5 任务/O-01/O-02/E-01/37 行有效 JSON、无 T-006/E-02 及账。但整版暂缓，提 2 项：
 
-1. **工作台目录解析（高；误写根因）**：`resolveWorkbench` 原按 `[env, config, 默认]` 逐个 `existsSync` 回退——显式 `config.workbench` / `EFF_WORKBENCH` 指向不存在目录时会**静默回退到真实工作台**（18:53 曾因此误建 T-006/E-02）→ 改为**选定唯一来源**：`EFF_WORKBENCH`（非空白）> `config.workbench` > 默认 `~/Downloads/工作台`；**显式来源无效（不存在/不是目录）直接抛错、不回退**；只有未指定（env 空白/未设且 config 空）才走默认；默认缺失也抛错。测试：`_test_v111`/`_test_v112` 清 env 覆盖并断言解析到 tmp；用模拟 `USERPROFILE`/`HOME` 测默认目录（不碰真实）。
+1. **工作台目录解析（高；误写根因）**：`resolveWorkbench` 原按 `[env, config, 默认]` 逐个 `existsSync` 回退——显式 `config.workbench` / `EFF_WORKBENCH` 指向不存在目录时会**静默回退到使用者工作台**（18:53 曾因此误建 T-006/E-02）→ 改为**选定唯一来源**：`EFF_WORKBENCH`（非空白）> `config.workbench` > 默认 `~/Downloads/工作台`；**显式来源无效（不存在/不是目录）直接抛错、不回退**；只有未指定（env 空白/未设且 config 空）才走默认；默认缺失也抛错。测试：`_test_v111`/`_test_v112` 清 env 覆盖并断言解析到 tmp；用模拟 `USERPROFILE`/`HOME` 测默认目录（不碰真实）。
 2. **预期卡结构统一（高）**：`eff_expect` 原不拦保留标题，`expect` 里塞 `## 结果验证\n- **判定**：confirmed` 会写出「2 个结果节」的坏卡；`overview` 又把它算成 `confirmed=1` 而 `verify` 拒绝 → ① `createExpectation` 入库前拒绝正文独占一行的 `## 结果验证` / `- **判定**：…`（`action/expect/check/baseline` 都查；行内提到允许）；② `parseExpectation` 增结构状态：`verified`（唯一结果节、唯一判定、状态行=`已核验（verdict）`）/ `pending`（待验证且无判定）/ `malformed`（>1 结果节或 >1 判定）/ `inconsistent`（其余：状态≠判定、已核验无判定等）；③ `overview.v11` 用同一状态统计：`verified` 只计 `verified` 态、`pending` 只计 `pending` 态，其余**单列 `invalidExpectations` + `invalidExamples`（不計成功/不計待验）**；④ `verify` 只接受 `pending` 态，写后校验 `state==='verified'` 且判定一致。
 
-测试：新增 `_test_v112.mjs` **46/46**（R 目录解析 12 项：显式无效报错/env>config/空白 env/文件非目录/模拟默认/默认缺失/工具指向 tmp；S 结构 34 项：保留结构拒绝×5、行内示例允许、伪造坏卡不计 confirmed/pending、双判定、状态≠判定、已核验无判定、修回正常核验成功、守恒）；`_test.mjs` **138/138**、`_test_v11.mjs` **80/80**、`_test_v111.mjs` **93/93**（D 段按新口径：重复结果节→invalid 单列；+ 清 env/解析断言）、`_validate.mjs` **40/40**；`_fixture` 未动、真实工作台未动（observations 2 / expectations 1 / ledger 37）。
+测试：新增 `_test_v112.mjs` **46/46**（R 目录解析 12 项：显式无效报错/env>config/空白 env/文件非目录/模拟默认/默认缺失/工具指向 tmp；S 结构 34 项：保留结构拒绝×5、行内示例允许、伪造坏卡不计 confirmed/pending、双判定、状态≠判定、已核验无判定、修回正常核验成功、守恒）；`_test.mjs` **138/138**、`_test_v11.mjs` **80/80**、`_test_v111.mjs` **93/93**（D 段按新口径：重复结果节→invalid 单列；+ 清 env/解析断言）、`_validate.mjs` **40/40**；`_fixture` 未动、使用者工作台未动（observations 2 / expectations 1 / ledger 37）。
 
 未做/边界：v1.2（长期经验/信念修订/跨会话学习）、v1.3（双环学习）、v2.0（接人格/心理/动机/环境系统）仍未做；独立评审建议修完进入**真实任务试运行**。`overview.v11` 新增 `invalidExpectations/invalidExamples` 字段（旧字段不变；对 18:51 之前读 v11 的脚本是新增键，不破坏）。
 
 ## v1.1.1（2026-12-24 18:58）——独立评审 18:51 复验 5 项修复
 
-独立评审对 v1.1.0 独立复验：基础 138/138、静态 40/40、隔离 33 调用通过；但整版暂没过，提 5 项（含 2 项高优先）。逐项修完（只改插件/测试/文档，**没动真实工作台**；`_fixture` 未动）：
+独立评审对 v1.1.0 独立复验：基础 138/138、静态 40/40、隔离 33 调用通过；但整版暂没过，提 5 项（含 2 项高优先）。逐项修完（只改插件/测试/文档，**没动使用者工作台**；`_fixture` 未动）：
 
 1. **两位以上编号（高）**：`nextRecordId` 原只认两位数字，单日第 100 条起 99→100→100 撞号（覆盖第 100 条、账 101 卡 100、verify 拒 `E-…-100`）→ 改为完整匹配 2 位以上至 `.md`（`(\d+)\.md$`）；新增 `allocateRecord()`（`flag:'wx'` 独占新建，撞号递增重试 ≤50 次），`eff_observe`/`eff_expect` 都走它。
 2. **状态字段（高）**：标题「部署｜状态：异常」/「部署 | 状态：异常」仍被误读 → 读/写共用同一套：只认**元数据行**（`- `/`* ` 开头，或行首独立 `状态：…`），不认 `#` 标题与正文里的「…｜状态：」；支持 `│`/`｜`/`|` 三个分隔符；值取本行、去 `\r`；写前读回校验（值≠目标 → 报错且不写盘）。
 3. **checkpoint**：`index.js` 对外支持 `checkpoint` 而 `store.js` 只认 action/outcome → `logEvent` 接受 `action|outcome|checkpoint`；文案更新。
 4. **预期解析/替换**：`verifyExpectation` 重写 —— 新增 `parseExpectation()`（状态只读元数据行；判定只在「## 结果验证…」节内、行首 `- **判定**：` 才算，正文示例不算）；CRLF 卡可核验并写回 LF；结果节整节按行拼接替换（不经 `String.replace`，`$&`/`$'` 字面不展开）；重复结果节/已核验/写后校验不过 → 报错且零变更；`overview` 用同一解析器统计。原 bug：正文含「示例: - **判定**：confirmed」未核验即计 confirmed；CRLF 卡重复结果节、占位还在；`｜` 卡报成功但状态仍待验证；actual 字面 `$&` 被展开。
-5. **测试 J4**：`_test_v11.mjs` 原假定真实工作台无 `observations/expectations`（v1.1 试跑后已有）→ 改前后快照对比（`J4a/J4b`）。
+5. **测试 J4**：`_test_v11.mjs` 原假定使用者工作台无 `observations/expectations`（v1.1 试跑后已有）→ 改前后快照对比（`J4a/J4b`）。
 
-结果：`_test.mjs` **138/138**（本地×2、TZ=UTC、TZ=LA 都过）；`_test_v11.mjs` **80/80**；新增 `_test_v111.mjs` **87/87**（A 编号 27、B 标题/分隔 14、C checkpoint 4、D 解析/替换 38、E 真实工作台 3；含 101 条压力）；`_validate.mjs` **40/40**；`_fixture` 未动、真实工作台未动（observations 2 / expectations 1 / ledger 37）。**仍未做 v1.2**（独立评审建议：先保记录不丢、事实不误判、验证不被伪造/覆盖）。
+结果：`_test.mjs` **138/138**（本地×2、TZ=UTC、TZ=LA 都过）；`_test_v11.mjs` **80/80**；新增 `_test_v111.mjs` **87/87**（A 编号 27、B 标题/分隔 14、C checkpoint 4、D 解析/替换 38、E 使用者工作台 3；含 101 条压力）；`_validate.mjs` **40/40**；`_fixture` 未动、使用者工作台未动（observations 2 / expectations 1 / ledger 37）。**仍未做 v1.2**（独立评审建议：先保记录不丢、事实不误判、验证不被伪造/覆盖）。
 
 ## v1.1.0（2026-12-24 18:40）——环境观察 · 事实与假设区分 · 行动预期 · 结果验证
 
@@ -46,7 +58,7 @@
 - 新增 `eff_expect`（行动前写预期）：`taskId/action/expect/check/baseline`；自动 `E-YYYYMMDD-NN` → `工作台/expectations/E-….md`（状态=待验证）；ledger `expectation`。
 - 新增 `eff_verify`（行动后验证结果）：`id/actual/verdict: confirmed|partial|refuted|unknown/evidence/note`；写回 E 卡（状态行 → 已核验（verdict）；结果验证节）；**不重复核验**；ledger `verification`；不一致/未知时提示"回头看假设"，不硬圆。
 - 更新：`overview` 增顶层 `v11` 字段（不破坏旧 `counts` 形状）：observations/assumptions/expectations/pendingExpectations/verified；`tools` 增 3 项；`flow`/`boundary` 更新（事实/假设/推断分开、预期先写再干、不硬圆）；`eff_find` scope 增 `observations`/`expectations`、**非法 scope 改为报错**；`eff_log` kind 增 `checkpoint`；`KINDS`/`SUBDIRS`/`SCOPES` 扩展。
-- 测试：`_test.mjs` **138/138**（A1 改 12 工具）；新增 `_test_v11.mjs` **79/79**（注册/初始 v11/observe 负例+正例/expect 负例+正例/verify 负例+正例（含重复核验零变更）/总览统计/检索（新 scope + 非法 scope）/digest 兼容/真实工作台未动）；`_validate.mjs` **40/40**（12 工具 + version 1.1.0）。
+- 测试：`_test.mjs` **138/138**（A1 改 12 工具）；新增 `_test_v11.mjs` **79/79**（注册/初始 v11/observe 负例+正例/expect 负例+正例/verify 负例+正例（含重复核验零变更）/总览统计/检索（新 scope + 非法 scope）/digest 兼容/使用者工作台未动）；`_validate.mjs` **40/40**（12 工具 + version 1.1.0）。
 - 未改：`_fixture/`（保持 v1.0 基线，v1.1 测试用临时副本）；未做：v1.2（长期经验记忆/信念修订/跨会话学习）、v1.3、v2.0。
 
 ## v1.0.0（2026-12-24）
@@ -59,19 +71,19 @@
 - 测试：`_test.mjs` 100 项全过（9 工具正/负路径、错误路径零变更、自动编号、重复卡不覆盖、反例必填、heuristics 增/改/证伪、周报第 N 次、eff_find scope/limit/索引、ledger 只追加、原 T-001 与全部原文件未动）；`_validate.mjs` 检查元数据/连接点/工作台存在性/9 工具注册。
 - 边界：只动工作台；不删、不编、不覆盖旧卡、不自动升级；`eff_team` 与"会话自动提取"未做（二期）。
 - 接线（本机 profile）：`dependencies` `@local/dsh-eff` → link；`dsh.profile.bundles` 追加；`node_modules/@local/dsh-eff` Junction；profile `cordis.patch.yml` 末尾 `- id: eff / disabled: false`；备份在 `备份/profile-eff-20261224/`。**本机实测未重启 DSH 即生效**（`plugin_manager list_bundles` enabled=true，工具表出现 9 个 `eff_*`；若别的环境没热加载则重启）。
-- 真事务试跑（2026-12-24 13:38，真实工作台 T-20261224-002）：`eff`→`eff_task`→`eff_brief`→`eff_log`×2→`eff_retro`(完成)→`eff_case`→`eff_heuristic add`→`eff_digest`→`eff_find` 全通；工作台新增 T-002 卡/设计卡/复盘卡/C-002/H-11/第 2 次周报 + ledger 7 条追加；T-001 等原卡未动。记录：`CHANGELOG.md`。
+- 真事务试跑（2026-12-24 13:38，使用者工作台 T-20261224-002）：`eff`→`eff_task`→`eff_brief`→`eff_log`×2→`eff_retro`(完成)→`eff_case`→`eff_heuristic add`→`eff_digest`→`eff_find` 全通；工作台新增 T-002 卡/设计卡/复盘卡/C-002/H-11/第 2 次周报 + ledger 7 条追加；T-001 等原卡未动。记录：`CHANGELOG.md`。
 
 ## v1.0.1（2026-12-24 13:50）——独立评审独立验收后的修订
 
-独立评审只读复核（13:45）用独立 DSH 原生管线跑了 40 次调用，提了 5 个问题；逐项修（只改代码/测试/文档，不碰真实工作台）：
+独立评审只读复核（13:45）用独立 DSH 原生管线跑了 40 次调用，提了 5 个问题；逐项修（只改代码/测试/文档，不碰使用者工作台）：
 
 - **`eff_find` 返回带 `note: undefined`** → DSH output 校验报 "value is not lossless JSON"（total ≤ matches 时必现；limit 截断时反而正常）。改为只有被截断时才加 `note` 字段；`_test` 加无损 JSON 往返断言（L1）。
 - **手改状态行**：`updateTaskStatus` 原来只认 `**状态**：`，手改成 `状态：…` 就更新失败；且 `createRetro` 先写复盘卡+ledger 再改状态 → 失败留脏账、重试被"已存在"拒。改为：状态行同时认 `**状态**：`/`状态：`（含 `｜状态：`）；`createRetro` 先算好状态新文本（失败零变更）→ 成功才一起落盘（L2/L3）。
 - **heuristics 反例/规则**：`parseHeuristics` 原来 `split('|')`，不认 `cell()` 的 `\|` 转义 → 规则含 `A | B` 会错列；`update` 写 `counterexample` 是覆盖（应追加），ledger 也没记原反例。改为：按未转义 `|` 切行；反例/备注追加保留旧值；ledger summary 注明"原反例保留"；`falsify` 继续追加（L4）。
-- **`_test.mjs` 不可重复**：原来复制真实 `工作台/` 并硬编码 T-20261224-002/003/004 → 复跑必坏（真实工作台已有 T-002）。改为用固定基线 `dsh-eff/_fixture/`（13 文件，无 T-002）+ 动态任务号；连跑两遍同结果；不碰真实工作台（L6）。
+- **`_test.mjs` 不可重复**：原来复制真实 `工作台/` 并硬编码 T-20261224-002/003/004 → 复跑必坏（使用者工作台已有 T-002）。改为用固定基线 `dsh-eff/_fixture/`（13 文件，无 T-002）+ 动态任务号；连跑两遍同结果；不碰使用者工作台（L6）。
 - **`eff_digest` 的 `period` 只是标签**：计数是工作台累计却被当"新增"（`period='1999'` 仍把今天任务算进去）。改为：`counts`=累计（明说"累计，工作台现状"）；新增 `newInPeriod`（按周期内文件日期算）+ `periodRange`；`period` 给日期/年份才算新增、识别不出则 `null` 并在周报里注明；周报文本加"本周期新增"行（L5）。
 
-测试：`_test.mjs` **127 passed, 0 failed**（A–K 原 100 项 + 新 L 段 27 项；连跑两遍一致）；`_validate.mjs` 36→**37 passed**；`_fixture` 隔离；真实工作台未动。原生 DSH 复验（热重载 13:50 后）：`eff_find query=H-11` 7 命中无 note、无损；`eff_find query=任务 limit=2` 19 命中带 note —— 原来的 400 错误不再出现。
+测试：`_test.mjs` **127 passed, 0 failed**（A–K 原 100 项 + 新 L 段 27 项；连跑两遍一致）；`_validate.mjs` 36→**37 passed**；`_fixture` 隔离；使用者工作台未动。原生 DSH 复验（热重载 13:50 后）：`eff_find query=H-11` 7 命中无 note、无损；`eff_find query=任务 limit=2` 19 命中带 note —— 原来的 400 错误不再出现。
 
 ## v1.0.2（2026-12-24 14:40）——独立评审第三轮验收后的修订
 
@@ -81,4 +93,4 @@
 - **`_test.mjs` 日期依赖**：`DAY` 原取 fixture 旧卡（20261224），跨天跑必挂（C5/C12 期望错）。改为按「今天」动态取 `DAY`/`DAY_ISO`；任务起号按当天已有编号算（`nextNo`）；周期参数动态传；测试开头 `delete process.env.EFF_WORKBENCH`；E7 时间戳断言放宽为时区偏移正则。实测本地×2、TZ=UTC（模拟 12-25）、TZ=America/Los_Angeles（模拟 12-23）全过。
 - **`eff_digest` 周期筛选**：1999 的 `newInPeriod` 已全 0，但「这周真事」仍列今天的任务；改任务文件 mtime 到 1999 会让"新增"0→1。改为：「这周真事」默认只列**本周期有改动**的任务（按文件日期），周期识别不出就不列；「任务新增」改按 **ledger 的 `task_created`** 事件计（改 mtime 不算新增）；周报文本注明口径。
 
-测试：`_test.mjs` **138 passed / 0 failed**（原 127 + L7 段 11 项：标题不误读/空值只填本行/目标原字节保留/独立行状态/1999 不列今天任务/今天列出/新增按 ledger/mtime 改动不改新增）；`_validate.mjs` **37 passed**；`_fixture` 未动；真实工作台未动。
+测试：`_test.mjs` **138 passed / 0 failed**（原 127 + L7 段 11 项：标题不误读/空值只填本行/目标原字节保留/独立行状态/1999 不列今天任务/今天列出/新增按 ledger/mtime 改动不改新增）；`_validate.mjs` **37 passed**；`_fixture` 未动；使用者工作台未动。
