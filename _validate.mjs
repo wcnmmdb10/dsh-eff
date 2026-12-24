@@ -18,7 +18,7 @@ function ok(cond, msg) {
 
 const pkg = JSON.parse(fs.readFileSync(path.join(HERE, 'package.json'), 'utf8'))
 ok(pkg.name === '@local/dsh-eff', 'package.name')
-ok(pkg.version === '1.2.1', 'package.version')
+ok(pkg.version === '1.2.2', 'package.version')
 ok(pkg.type === 'module', 'package.type=module')
 ok(pkg.dsh?.bundle?.patch === './cordis.patch.yml', 'dsh.bundle.patch')
 ok(fs.existsSync(path.join(HERE, 'index.js')), 'index.js 存在')
@@ -44,8 +44,8 @@ const ctx = { effect(fn) { fn() }, tools: { register(d) { tools[d.name] = d; ret
 const plugin = await import('./index.js')
 plugin.apply(ctx, { workbench: WORKBENCH })
 const names = Object.keys(tools).sort()
-ok(names.length === 13, `注册 13 个工具（实际 ${names.length}）`)
-for (const n of ['eff', 'eff_task', 'eff_brief', 'eff_observe', 'eff_expect', 'eff_verify', 'eff_log', 'eff_retro', 'eff_case', 'eff_heuristic', 'eff_digest', 'eff_recall', 'eff_find']) ok(names.includes(n), `工具 ${n}`)
+ok(names.length === 15, `注册 15 个工具（实际 ${names.length}）`)
+for (const n of ['eff', 'eff_task', 'eff_brief', 'eff_observe', 'eff_expect', 'eff_verify', 'eff_believe', 'eff_beliefs', 'eff_log', 'eff_retro', 'eff_case', 'eff_heuristic', 'eff_digest', 'eff_recall', 'eff_find']) ok(names.includes(n), `工具 ${n}`)
 ok(plugin.name === 'eff' && Array.isArray(plugin.inject) && plugin.inject.includes('tools'), 'plugin name/inject')
 
 // 工作台存在性

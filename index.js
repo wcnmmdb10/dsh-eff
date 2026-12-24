@@ -4,8 +4,8 @@
  * 依据：CHANGELOG.md（设计/取舍记录）（§5 对象与数据模型、§6 五步流程、§7 边界、§9 插件化）。
  * 数据：工作台/（tasks / briefs / retros / cases / heuristics.md / meta / ledger.jsonl）。
  *
- * 工具（13）：eff（总览）、eff_task、eff_brief、eff_observe、eff_expect、eff_verify、eff_log、eff_retro、eff_case、eff_heuristic、eff_digest、eff_recall、eff_find。
- * v1.2（最小）：eff_recall 经验召回 + eff_task 自动附 top3 相关经验 + eff 总览 resume（上次做到哪）。
+ * 工具（15）：eff（总览）、eff_task、eff_brief、eff_observe、eff_expect、eff_verify、eff_believe、eff_beliefs、eff_log、eff_retro、eff_case、eff_heuristic、eff_digest、eff_recall、eff_find。
+ * v1.2：长期经验记忆（eff_recall 打分召回 + eff_task 自动 top3 + 显式召回记账）+ 信念修订（beliefs.md + eff_believe / eff_beliefs，旧版留账）+ 证据→suspects（eff_verify refuted/partial 列出可能受影响的 B/C/H）+ 度量（overview.v12 / digest 经验与信念）+ 跨会话（纯文件、无进程内状态）。
  * 边界：只动工作台目录；只追加/新建卡片与 ledger；不删东西、不改配置/权限、不自动升级、不编经历。
  */
 import * as S from './lib/store.js'
@@ -78,7 +78,7 @@ export function apply(ctx, config = {}) {
         // v1.2（最小）：新建任务时自动附 top3 相关经验（只提示，不强制读；召回失败不影响任务卡）
         let recall
         try {
-          const rr = S.recallExperience(wb(), { taskId: r.id, limit: 3 })
+          const rr = S.recallExperience(wb(), { taskId: r.id, limit: 3 }, { log: false })
           recall = { total: rr.total, hits: rr.hits, note: rr.total ? '相关经验（只提示，不强制读）；要深挖用 eff_recall' : '没找到相关经验（正常；做完记得 eff_case / eff_heuristic）' }
         } catch {
           recall = { total: 0, hits: [], note: '相关经验召回失败（不影响任务卡）；可用 eff_recall 手动查' }
@@ -409,6 +409,57 @@ export function apply(ctx, config = {}) {
       isConcurrencySafe: () => true,
       async execute(args) {
         return S.recallExperience(wb(), args || {})
+      },
+    }),
+  )
+
+  ctx.effect(() =>
+    ctx.tools.register({
+      name: 'eff_believe',
+      host: 'independent',
+      description:
+        '信念 B（v1.2）：不带 id=新建一条判断（statement 陈述 / scope 范围 / basis 依据 / confidence 置信 必填，status 默认「活跃」）；带 id=修订（至少改一项 + 必给 reason；旧版进账本可回放）；依据引用 O/E/C/H/B 会校验存在性（找不到给 warnings；引用的 E 已证伪给 warning，不拦截）；不自动改任何东西。',
+      parameters: obj(
+        {
+          id: { ...STR, description: '要修订的信念编号，如 B-03（不给=新建）' },
+          statement: { ...STR, description: '陈述：一句可检验的判断（新建必填）' },
+          scope: { ...STR, description: '适用范围/不适用什么（新建必填）' },
+          basis: { ...STR, description: '依据：引用 O-…/E-…/C-…/H-…/B-… 逗号分隔，可加一句说明（新建必填）' },
+          confidence: { ...STR, enum: S.BELIEF_CONF, description: '置信：高/中/低（新建必填）' },
+          status: { ...STR, enum: S.BELIEF_STATUS, description: '状态：活跃/待复核/已替代/已证伪（新建默认活跃）' },
+          reason: { ...STR, description: '修订原因（带 id 修订时必填）' },
+          evidence: { ...STR, description: '可选：证据/出处（如 工作台/expectations/E-…md）' },
+          taskId: { ...STR, description: '可选：关联任务（记到账本）' },
+        },
+        [],
+      ),
+      output: out,
+      isConcurrencySafe: () => false,
+      async execute(args) {
+        return S.believe(wb(), args || {})
+      },
+    }),
+  )
+
+  ctx.effect(() =>
+    ctx.tools.register({
+      name: 'eff_beliefs',
+      host: 'independent',
+      description:
+        '信念列表/详情（v1.2）：不带参数=列表+计数（活跃/待复核/已替代/已证伪）；{id}=详情（依据引用存在性检查 + 修订历史回放）；{query?, status?, limit?} 过滤。',
+      parameters: obj(
+        {
+          id: { ...STR, description: '信念编号，如 B-03（给了=详情）' },
+          query: { ...STR, description: '关键词过滤（陈述/范围/依据）' },
+          status: { ...STR, enum: S.BELIEF_STATUS, description: '按状态过滤' },
+          limit: { type: 'integer', minimum: 1, maximum: 50, description: '最多几条（默认 20）' },
+        },
+        [],
+      ),
+      output: out,
+      isConcurrencySafe: () => true,
+      async execute(args) {
+        return S.listBeliefs(wb(), args || {})
       },
     }),
   )

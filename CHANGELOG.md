@@ -1,5 +1,18 @@
 # CHANGELOG · dsh-eff
 
+## v1.2.2（2026-12-24 23:45）——v1.2 完整版（用户 23:28「你先把 1.2 完整跑出来」「做出来」）
+
+v1.2.0 最小三件（eff_recall/eff_task top3/resume）→ v1.2.1 自审纠错 → v1.2.2 按设计稿做完：
+1. **信念 B**：`工作台/beliefs.md`（表；`B-01`…；≤40）+ `eff_believe`（新建/修订；修订必须 reason；validate-before-write+写后读回；依据引用 O/E/C/H 校验 → warnings）；`eff_beliefs`（列表/详情/筛选；basisRefs/修订史/来源）；账 `belief_added`/`belief_revised`；**不自动改信任/信念**。
+2. **`eff_verify` suspects**：refuted/partial → 依据含该 E 或任务号的 B、提到该 E/任务的 C/H（只提示，不改）。
+3. **`eff_recall` 升级**：加信念 B；打分=**查询词覆盖率**+状态/同任务小加权（有效/活跃 +0.05、已证伪/已替代 −0.15、同任务 +0.15）；阈值 0.12；只读；显式记 `recall` 账；`eff_task` 自动 top3 `log:false` 不记账；案例候选改 `pickBullet`（修 bullet 取不到 bug）。
+4. **`eff_digest` 经验与信念**：信念统计/本周期新增 B/修订/待复核/新 H·C；`counts.beliefs` + `beliefChanges`；`beliefAdded` 兜底仅在周期含今天时按日期计（1999 不再误计）。
+5. **`overview.v12`**（信念/修订/召回/新增/lastDigest/openNext）、`eff_find` scope `beliefs`、15 工具注册与文档。
+
+测试：`_test_v12.mjs` 重写 **230/230**（含跨进程子进程召回 L 段、beliefs H 段、suspects I 段、digest K 段、G 回归 14 项）；`_test.mjs` 138、`_test_v11.mjs` 80、`_test_v111.mjs` 93、`_test_v112.mjs` 46、`_validate.mjs` 43（version 1.2.2 / 15 工具）→ **合计 630**；`_fixture` 未动；使用者工作台 T-019 走 full 流程 + 回填 B-01..B-03 + 一次修订 + 周报第 9 次；`本仓库` 同步并 push（v1.2.2）。
+
+未做：v1.3（双环/学习层次）、v2.0（接觉觉寺/人格/自学习）；`eff_recall` 无向量/无语义判重；`eff_believe` 依据只校验存在/状态不判真假；suspects 不做语义判断；跨进程测试仅同机新 node 进程（非第二 DSH 会话实测）。
+
 ## v1.2.1（2026-12-24 22:37）——自审纠错（用户 22:33「我需要你去纠错1.2版本」）
 
 自审 v1.2（读 `store.js`/`index.js`/测试 + 探针 `_probe_v12.mjs`）找到 **4 个真 bug + 1 个测试假断言**，已修并加回归（G 段 14 项）：
