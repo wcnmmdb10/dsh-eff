@@ -7,6 +7,7 @@
 > **v1.2（最小，2026-12-24 20:20）**：用户「先做最基本的 1.2，其他复杂的东西暂时不要动」→ 只做三件：`eff_recall` 经验召回、`eff_task` 自动附 **top3** 相关经验（只提示）、`eff` 总览加 `resume`（上次做到哪）；**13 工具**。信念层/度量/跨进程测试/digest 改/publish 发版暂不做；1.3/2.0 未动。
 > **v1.2 完整（1.2.2，2026-12-24 23:45）**：用户 23:28「你先把 1.2 完整跑出来」「做出来」→ 按设计稿把 v1.2 做完：**信念层**（`工作台/beliefs.md` + `eff_believe`/`eff_beliefs` + 修订史/依据引用校验/待复核/上限 40）、**证据→suspects**（`eff_verify` refuted/partial 提示相关 B/C/H，不自动改）、**`eff_digest` 经验与信念**（本周期 B 新增/修订、新 H/C、待复核）、**`eff_recall` 含信念 B**（查询词覆盖率打分 + 状态/同任务小加权；显式召回记 1 行 `recall`；`eff_task` 自动 top3 不记账）、`overview.v12`、`eff_find` 加 scope `beliefs`、跨进程（新 node 进程）召回测试、使用者工作台回填 B-01..B-03 与一次修订。15 工具 / 630 测试。见 §五-补 v1.2.2。
 > **v1.4.1（2026-12-25 01:2x，同事 01:06 bug 清单 6 组）**：① `eff_time` 默认 **全部事件**（旧默认其实是"今天"）、非法/倒序/识别不出 period 直接报错、复盘数按 `T-…-` 前缀且只算周期内（复盘卡 mtime 日期；不给 period=全部）；② `session_digest.mjs（主仓 tools/，本仓库不分发）`：`--date` 真过滤、`--out` 相对→`主 AI/`（旧版拼成 `工作台\工作台\`）、`--since-hours 0`=不限、`--sessions` 按标题/短 id、`|` 转义、title 取 `session/title`；③ `team.md` 手改异常单列 `issues`（>8 列/未知状态/重复成员）不再静默；`counts.unknown`；④ `set session:''` 真清空、`done` 清 `next`、`handoff` 校验 `from` 并保留原卡点；⑤ `periodRangeOf` 校验日期合法/倒序；⑥ 周报 `teamChanges` 未识别 period 返回 `null`（不再假装 0）。新增 `_test_v15` **46**；合计 **796+45**。
+> **v1.4.2（2026-12-25 01:48，同事 T-007 建议 + 同事锁压测）**：① **复犯候选重做**（旧 0.34 阈值在真实 retro 上 0 命中）——gap / cause / gap+cause 各算取 max（长 cause 不稀释），内容词去 ID，原词 1/别名 0.5，**matched ≥2 且 base ≥0.15** 才进候选；`final=0.7×base+0.15×状态分`，**strong ≥0.30 / weak ≥0.15**；命中带 `band/matched/base/why`；已证伪 H 不算；② **how 最小内容校**：cited 时 how 须 ≥4 字+带锚点（编号/文件/动作词）；与所引原文字面重合 >0.7 且 ≥10 字 → 返回 `howWarning`（疑似抄原文，不拦截），重复核验仍先报「不是待验证」；③ **别名收敛 + 0.5 折**：删「判断/角色/泄漏/等待/触发/计划/记录/阅读」等通用词，`why` 标「原词~别名」且别名优先显示，别名命中分数 ×0.5（原词 1）；④ **team 锁**捕 `EPERM/EBUSY/EACCES`（Windows 删锁竞争；16 进程压测经验）；⑤ **team set 校验 taskId**（形如 `T-YYYYMMDD-NNN` 须在工作台存在）；`_test_v16.mjs` **47** 项；全套 **843** + `_validate` 45。
 > **v1.3.0（2026-12-25 00:2x，最小组合）**：用户 00:15「最小组合，顺便搓 1.3 设计稿」→ 按二期利弊分析取最小组合：**`eff_team` 协作台账**（`工作台/team.md`；list/set/handoff/done；只写工作摘要）、**`eff_time` 耗时粗算**（只读；等待/首末/跨天/返工代理；不做图/UI）、**`digest` 协作段**、`overview.v13`、`eff_find` 加 scope `team`、**`session_digest.mjs（主仓 tools/，本仓库不分发）` 只读会话草稿**（写 `工作台/inbox-sessions/`，不写账本/不进插件）；**17 工具 / 663 测试 + 45 校验**。外部服务/UI/甘特图/自动入账/自动认领仍不做。见 §五-补 v1.3.0。
 > **v1.4.0（2026-12-25 01:07，用户 00:5x 拍板三件）**：独立评审提案最小落地——① **引用对账**：`eff_verify` / `eff_retro` 可选 `cited` + `how`（校验存在性、写账本；`eff` 的 `v14` 与周报 §7 统计 cited / 零引用 H / 待复核 B）；② **复犯候选**：`eff_retro` 与周报 §7 按 gap/cause 词面比已有 H/B/C（只提示，不自动改）；③ **别名/近义召回**：`eff_recall` 同义词组（`why` 标 `原名~别名`）；④ **`eff_team` 本机锁 + `check` 只读对账**（看板/台账/桥）；⑤ **周报 §7 健康与趋势**（与上一份 counts 对比）；⑥ 修 `appendLedger` 白名单吞扩展字段（v1.2.3 的 before/after 此前未真正落账）。**17 工具 / 750+45 测试**；见 `五-补`。
 > **v1.3.1（2026-12-25 00:41，收尾）**：自用试跑 + `session_digest` 默认筛噪（`--all` 全量 / `--exclude` 排除归档旧会话）+ 文档收口；**插件 17 工具 / store / index 未动**（663+45 测试不变）；独立评审 00:38 自动层提案 → 1.4 候选·未做。
@@ -91,6 +92,19 @@
 - **`eff_team` 动作**：`set session:""` 真清空会话列；`done` 同时清 `next`；`handoff` 先验 `from` 存在（缺 → 报错），接收方原有 `卡点` 追加保留而非覆盖。
 - **周报**：`beliefChanges`/`teamChanges` 在 period 识别不出时为 `null`（不再用 0 假装）；`teamChanges.handoffs` 只数周期内。
 
+### v1.4.2 复犯分档 / how 校 / 别名收敛（同事 T-007 建议 + 同事压测，2026-12-25 01:48）
+
+同事 `文档\项目\1.4-同事-设计建议.md`（113 行）指出 v1.4 三处不足；同事 16 进程压测发现锁的 EPERM 丢写：
+
+1. **复犯候选**：旧 `0.34` 阈值 + `gap+cause` 合算 → 真实 retro 上 **0 命中**（T-013→B-02 0.29、H-16 0.24；T-006→H-14 0.21）→ 改成 gap/cause/gap+cause **分开算取 max**；内容词去 ID（`T-…`/`H-…` 不算）；原词 1 / 别名 0.5；**matched ≥2 且 base ≥0.15** 才进候选；`final = 0.7×base + 0.15×状态分`；`band`: strong ≥0.30 / weak ≥0.15；输出带 `band/matched/base/why`；note 报 strong/weak 条数；已证伪 H 不算；digest §7 的周期候选同样带 band。
+2. **how 最小内容校**：`checkHow`——cited 时 how ≥4 字且带锚点（`H-12` 式编号 / `eff_*` / 路径 / 数字 / 动作词）；与被引 H/C/B 原文字面 2-gram 覆盖 >0.7 且 ≥10 字 → 返回 `howWarning`（疑似抄原文，**不拦截**）；`verify` 里 how 校在「重复/坏卡」之后（先报更根本的错）；retro 被拒零变更（不留复盘卡）。
+3. **别名收敛**：删高风险通用词（判断/角色/泄漏/等待/触发/计划/记录/阅读），防「判断→信念」「内存泄漏→隐私」「角色→人格」「卡→卡住」误扩；原词命中 1、别名命中 0.5；`why` 标「原词~别名」（别名优先显示）；`note2` 写清口径。
+4. **锁**：`withTeamLock` 捕 `EEXIST/EPERM/EBUSY/EACCES`（Windows 删锁 vs `open('wx')` 竞争）；等待上限仍 1.5s → 报「协作台账正忙…」；陈旧锁（>10s mtime）可抢。
+5. **team set taskId 校验**：给了且形如 `T-YYYYMMDD-NNN` 就必须是工作台里已有任务（报错零变更）。
+
+测试：新增 `_test_v16.mjs` **47/47**（A 复犯分档 14、B how 校 10、C 别名收敛 9、D team taskId 6、E 锁 4、F 不变量 2）；全套 `_test` 138+80+93+46+231+75+87+46+47 = **843**，`_validate` 45；`_fixture` 未动；`_test_v16` 只用临时副本、不碰使用者工作台。
+
+
 ## 五、测试与验收
 
 ```powershell
@@ -103,6 +117,7 @@ node _test_v13.mjs    # 75 passed, 0 failed（v1.3 最小组合：eff_team list 
 node _test_v14.mjs    # 87 passed, 0 failed（v1.4：cited/how 校验与账本、复犯候选、别名召回、overview.v14、周报 §7 健康/trend、team 锁/check、appendLedger 透传；合计 750+45（v1.4.0 时；v1.4.1 后 **796+45**））
 node _test_v12.mjs    # 231 passed, 0 failed（v1.2 完整+v1.2.3 修复：eff_recall 覆盖率打分/同任务/状态加权/阈值/信念 B/只读+recall 账；eff_task 自动 top3 不记账；eff_believe/eff_beliefs 正负/修订/上限/依据校验；eff_verify suspects；eff_digest 经验与信念；跨进程子进程召回；v1.2.1 回归 G 段）
 node _test_v15.mjs    # 46 passed, 0 failed（v1.4.1：eff_time 口径/校验、复盘周期+前缀、team 异常/清空/handoff/done/check、digest null、session_digest --date/--out/--since-hours/--sessions；合计 796+45）
+node _test_v16.mjs    # 47 passed, 0 failed（v1.4.2：复犯分档 14 + how 校 10 + 别名收敛 9 + team taskId 6 + 锁 4 + 不变量 2）
 node _validate.mjs    # 45 passed, 0 failed（元数据/连接点/根目录文件/工作台存在性/_fixture/17 工具/测试文件）
 ```
 
@@ -200,7 +215,7 @@ node _validate.mjs    # 45 passed, 0 failed（元数据/连接点/根目录文�
 - 工作台是 md 文件（人可直接看/手改）；工具负责格式与追加，不做数据库/并发锁（单人单机用；并发写同一文件不做保护）。
 - `eff_find` 是逐行子串搜索（不建索引），工作台大起来后慢——量级到几百文件时再说。
 - 只在本机 DSH 0.3.0-rc.4 验证；不要拿到别的环境当"已测"。
-- 版本 1.4.1（2026-12-25；1.0.0 首发 → 1.0.1 独立评审第二轮 5 项 → 1.0.2 独立评审第三轮 3 项 → 1.1.0 用户路线图 v1.1：观察/预期/验证 → 1.1.1 独立评审第四轮 5 项 → 1.1.2 独立评审第五轮 2 项 → 1.2.0 最小 v1.2（eff_recall + 自动 top3 + resume）→ 1.2.1 自审纠错 → 1.2.2 完整 v1.2（信念 B/修订/suspects/度量/跨进程）→ 1.2.3 独立评审 6 项 → 1.2.4 收尾 → 1.3.0 最小组合（eff_team/eff_time/会话草稿）→ 1.3.1 收尾 → 1.4.0 cited/how·复犯候选·别名·team 锁/check·周报健康趋势 → 1.4.1 同事 6 组 bug 修复）。
+- 版本 1.4.2（2026-12-25；1.0.0 首发 → 1.0.1 独立评审第二轮 5 项 → 1.0.2 独立评审第三轮 3 项 → 1.1.0 用户路线图 v1.1：观察/预期/验证 → 1.1.1 独立评审第四轮 5 项 → 1.1.2 独立评审第五轮 2 项 → 1.2.0 最小 v1.2（eff_recall + 自动 top3 + resume）→ 1.2.1 自审纠错 → 1.2.2 完整 v1.2（信念 B/修订/suspects/度量/跨进程）→ 1.2.3 独立评审 6 项 → 1.2.4 收尾 → 1.3.0 最小组合（eff_team/eff_time/会话草稿）→ 1.3.1 收尾 → 1.4.0 cited/how·复犯候选·别名·team 锁/check·周报健康趋势 → 1.4.1 同事 6 组 bug 修复）。；1.4.2：复犯分档（gap/cause 分开 max，strong/weak，band/matched/why，别名 0.5 折）+ how 最小内容校（抄原文 warning）+ 别名高风险收敛 + 锁捕 EPERM/EBUSY + team set taskId 校验
 
 **v1.3.0（2026-12-25 00:2x，最小组合）**：
 

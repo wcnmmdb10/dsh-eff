@@ -1,5 +1,18 @@
 # CHANGELOG · dsh-eff
 
+## v1.4.2（2026-12-25 01:48）——同事 T-007 建议 + 同事锁压测：复犯分档 / how 校 / 别名收敛 / 锁 / taskId
+
+同事 `文档\项目\1.4-同事-设计建议.md`（113 行）：repeatCandidates 0.34 阈值在真实 retro 上 0 命中（T-013→B-02 0.29、H-16 0.24、T-006→H-14 0.21、T-016→C-005 0.14）；how 非空即过；别名有 30 组风险（判断→belief、内存泄漏→隐私、角色→人格、卡→卡住）；附 15 条验收用例。同事 16 进程×8 轮压测：2 次各 1 个 EPERM 丢写（锁 open 竞争抛 EPERM 非 EEXIST；busy 超 1.5s 低概率）→ 要求把 EPERM 纳入重试并给 taskId 校验/check 口径意见。
+
+1. **复犯候选重做**：`repeatCandidates(wb, gap, cause)`——gap / cause / gap+cause 各算取 max；内容词去 ID（`T-…`/`H-…`/`C-…` 不算）；原词 1/别名 0.5；**matched ≥2 且 base ≥0.15** 才进候选；`final = 0.7×base + 0.15×状态分`（有效/活跃 1、待验/待复核 0.7）；`band`: strong ≥0.30 / weak ≥0.15；hit 带 `band/matched/base/why`；已证伪 H 不算；note 报 strong/weak 条数；digest §7 `periodRepeatCandidates` 同步带 band（回放真实 T-006/013/016 样本：0.34 阈值下 0 命中 → 新版 T-013→B-02 strong、T-006→H-14 strong、T-016→C-005 weak）。
+2. **how 最小内容校**：`checkHow(wb, ids, how)`——≥4 字且带锚点（`H-12` 编号/工具名/路径/数字/动作词）；与所引 H/C/B 原文 2-gram 覆盖 >0.7 且 ≥10 字 → `howWarning`（疑似抄原文，不拦截）；`verify` 的 how 校移到重复/坏卡检查之后；retro 被拒零变更。
+3. **别名收敛 + 0.5 折**：删「判断/角色/泄漏/等待/触发/计划/记录/阅读」；recall 与 repeat 都按原词 1、别名 0.5；`why` 标「原词~别名」（别名优先显示）；`note2` 更新。
+4. **锁**：`withTeamLock` 捕 `EEXIST/EPERM/EBUSY/EACCES` 重试；陈旧锁/等待上限不变。
+5. **team set taskId 校验**：形如 `T-YYYYMMDD-NNN` 须存在于工作台（报错零变更）；`doing` 与 `taskId` 同时给 → doing 文字、账本记 taskId；只给 taskId → doing=taskId。
+6. **测试**：新增 `_test_v16.mjs` **47/47**；`_test_v14` B7 顺序校正后 87/87；全套 **843** + `_validate` 45（1.4.2）；`_fixture` 未动。
+
+未做（留给 v1.5 判断力账本/后续）：repeatCandidates 语义近似；别名表按同事 T-009 词表再校；injected 去重/5 分钟合并/zero_cited 拆分（判断力账本一起做）；team 锁非分布式。
+
 ## v1.4.1（2026-12-25 01:2x）——同事 01:06 bug 清单 6 组修复（口径 / 校验，不改数据格式）
 
 同事对 v1.3/1.4 读码式审查提 6 组（P0 三组 + P1 三组）；修时不改卡片/账本格式、不新增工具（仍 17 工具）、不动使用者工作台：
