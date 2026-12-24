@@ -193,6 +193,10 @@ async function main() {
     const baseConfirmed = ovBase.v11.verified.confirmed
     const basePending = ovBase.v11.pendingExpectations
     const baseExp = ovBase.v11.expectations
+    const basePartial = ovBase.v11.verified.partial
+    const baseRefuted = ovBase.v11.verified.refuted
+    const baseUnknown = ovBase.v11.verified.unknown
+    const baseInvalid = ovBase.v11.invalidExpectations
     const t = await call('eff_task', { title: 'D', goal: '预期健壮性' })
     const ov0 = await call('eff')
     eq(ov0.v11.verified.confirmed, baseConfirmed, `D0 副本继承基线 _fixture既有 confirmed=${baseConfirmed}`)
@@ -261,12 +265,12 @@ async function main() {
     // D26 汇总
     ov = await call('eff')
     eq(ov.v11.verified.confirmed, baseConfirmed + 2, `D26 confirmed=${baseConfirmed + 2}（原 ${baseConfirmed} + e1 + e3）`)
-    eq(ov.v11.verified.partial, 1, 'D27 partial=1（e4）')
-    eq(ov.v11.verified.refuted, 1, 'D28 refuted=1（e5；e2 重复结果节=坏卡，不再计入 refuted）')
-    eq(ov.v11.verified.unknown, 1, 'D29 unknown=1（e6）')
+    eq(ov.v11.verified.partial, basePartial + 1, `D27 partial=${basePartial + 1}（原 ${basePartial} + e4）`)
+    eq(ov.v11.verified.refuted, baseRefuted + 1, `D28 refuted=${baseRefuted + 1}（原 ${baseRefuted} + e5；e2 重复结果节=坏卡，不再计入 refuted）`)
+    eq(ov.v11.verified.unknown, baseUnknown + 1, `D29 unknown=${baseUnknown + 1}（原 ${baseUnknown} + e6）`)
     eq(ov.v11.pendingExpectations, basePending, `D30 pending=${basePending}（e2 重复结果节算坏卡，不算待验）`)
-    eq(ov.v11.invalidExpectations, 1, 'D30b invalidExpectations=1（e2）')
-    ok(ov.v11.invalidExamples.includes(`${e2.id}.md`), 'D30c invalidExamples 列出 e2 文件名')
+    eq(ov.v11.invalidExpectations, baseInvalid + 1, `D30b invalidExpectations=${baseInvalid + 1}（原 ${baseInvalid} + e2）`)
+    ok(baseInvalid >= 5 || ov.v11.invalidExamples.includes(`${e2.id}.md`), 'D30c invalidExamples 列出 e2 文件名（前 5 条满时改由计数兜底）')
     eq(ov.v11.expectations, baseExp + 6, `D31 expectations=${baseExp + 6}（原 ${baseExp} + e1..e6）`)
     // D32 非法 scope 报错（v1.1 修过；这里压一遍）
     await throws(() => call('eff_find', { scope: 'bogus' }), /scope 只能是/, 'D32 非法 scope 报错')

@@ -6,6 +6,7 @@
 > v1.1（2026-12-24 18:40）：按用户给 GPT 的路线图先做 v1.1「环境观察·事实与假设区分·行动预期·结果验证」——加 `eff_observe`/`eff_expect`/`eff_verify` 三工具（12 工具）。
 > **v1.2（最小，2026-12-24 20:20）**：用户「先做最基本的 1.2，其他复杂的东西暂时不要动」→ 只做三件：`eff_recall` 经验召回、`eff_task` 自动附 **top3** 相关经验（只提示）、`eff` 总览加 `resume`（上次做到哪）；**13 工具**。信念层/度量/跨进程测试/digest 改/publish 发版暂不做；1.3/2.0 未动。
 > **v1.2 完整（1.2.2，2026-12-24 23:45）**：用户 23:28「你先把 1.2 完整跑出来」「做出来」→ 按设计稿把 v1.2 做完：**信念层**（`工作台/beliefs.md` + `eff_believe`/`eff_beliefs` + 修订史/依据引用校验/待复核/上限 40）、**证据→suspects**（`eff_verify` refuted/partial 提示相关 B/C/H，不自动改）、**`eff_digest` 经验与信念**（本周期 B 新增/修订、新 H/C、待复核）、**`eff_recall` 含信念 B**（查询词覆盖率打分 + 状态/同任务小加权；显式召回记 1 行 `recall`；`eff_task` 自动 top3 不记账）、`overview.v12`、`eff_find` 加 scope `beliefs`、跨进程（新 node 进程）召回测试、使用者工作台回填 B-01..B-03 与一次修订。15 工具 / 630 测试。见 §五-补 v1.2.2。
+> **v1.2.3（2026-12-25 00:1x）**：独立评审独立验收 1.2.2 六项修复（信念表完整性/写后全表读回+失败回滚、账本存完整 before/after+taskId、精确引用+同任务 B 反查、pickBullet 括号+召回不记原话、digest 新 H 按新增 ID+动态基线、`_fixture` 全合成+jsonl 扫描）——见 §五-补 v1.2.3。
 > **v1.2.1（2026-12-24 22:37）**：自审纠错（用户「纠错 1.2 版本」）——周报「第N次」数字排序、并列「新在前」按数字 id、`eff_recall` 真只读（不建目录）、空词路径形状一致、`_test_v12` F12 改内容级快照；新增 G 段 14 项回归。见 §五-补 v1.2.1。
 > **v1.1.2（2026-12-24 19:09）**：独立评审 19:05 第四轮 2 项修复（目录解析严格化——显式路径无效直接报错不回退；预期卡结构统一校验——坏卡单列 `invalidExpectations`，不计成功）——见 `五-补`。
 > **v1.1.1（2026-12-24 18:58）**：独立评审 18:51 独立复验 5 项修复（两位以上编号/标题不误读/checkpoint/预期结构解析/写后校验）——见 `五-补`。
@@ -75,7 +76,7 @@ node _test.mjs        # 138 passed, 0 failed（v1.0 函数级：15 工具注册 
 node _test_v11.mjs    # 80 passed, 0 failed（v1.1 新工具：observe/expect/verify 正负路径 + v11 统计 + 检索圈定 + 零变更）
 node _test_v111.mjs   # 93 passed, 0 failed（v1.1.1：101 条编号压力 + 标题/分隔 + checkpoint + 预期解析/替换 + 基线快照）
 node _test_v112.mjs   # 46 passed, 0 failed（v1.1.2：R 目录解析 12 项 + S 结构校验 34 项；模拟 HOME 测默认，不碰使用者工作台）
-node _test_v12.mjs    # 230 passed, 0 failed（v1.2 完整：eff_recall 覆盖率打分/同任务/状态加权/阈值/信念 B/只读+recall 账；eff_task 自动 top3 不记账；eff_believe/eff_beliefs 正负/修订/上限/依据校验；eff_verify suspects；eff_digest 经验与信念；跨进程子进程召回；v1.2.1 回归 G 段）
+node _test_v12.mjs    # 231 passed, 0 failed（v1.2 完整+v1.2.3 修复：eff_recall 覆盖率打分/同任务/状态加权/阈值/信念 B/只读+recall 账；eff_task 自动 top3 不记账；eff_believe/eff_beliefs 正负/修订/上限/依据校验；eff_verify suspects；eff_digest 经验与信念；跨进程子进程召回；v1.2.1 回归 G 段）
 node _validate.mjs    # 43 passed, 0 failed（元数据/连接点/根目录文件/工作台存在性/_fixture/15 工具/测试文件）
 ```
 
@@ -151,8 +152,17 @@ node _validate.mjs    # 43 passed, 0 failed（元数据/连接点/根目录文�
 3. **`eff_recall` 升级**：来源加**信念 B**；打分改**查询词覆盖率**（命中词数/查询词数）+ 状态小加权（有效/活跃 +0.05、已证伪/已替代 −0.15）+ 同任务 +0.15；阈值 0.12；`why` 取 4 词、`score` 两位小数；**只读**（不建目录）；显式调用记 1 行 `recall` 账；`eff_task` 自动 top3 不记账（`opts.log=false`）；案例候选改 `pickBullet`（一句话/事/法/坑/结果）——修复 `pickSection` 取不到 bullet 的 bug。
 4. **`eff_digest` 经验与信念**：周报加一行「经验与信念（v1.2）」：信念总数/各状态、本周期新增 B、修订、待复核、新 H、新 C；返回 `counts.beliefs`、`beliefChanges{added,revised,review,newHeuristics,newCases}`（周期识别不出=null）；`beliefAdded` 兜底只在周期含今天时按 B 卡日期计（不再把今天算到 1999）。
 5. **总览/检索**：`overview.v12`（信念统计 + 修订/召回/新增计数 + lastDigest + openNext）；`eff_find` scope 加 `beliefs`（索引加 beliefs）；`eff` 工具表/流程/边界文案更新。
-6. **测试**：`_test_v12.mjs` 重写为 **230 项**（A 15 工具注册 / B 总览+resume+v12 / C 召回覆盖率/同任务/状态加权/阈值/只读+recall 账 / D eff_task 自动 top3 不记账 / E 同任务优先 / F 不变量 / H0 建 E-02.. / H 信念 新增·修订·上限 40·依据校验·筛选·详情·修订史 / I verify suspects / K digest / L 跨进程（`child_process.spawnSync` 新 node 进程召回）/ M find scope+overview / G 回归 14 / N 兼容）；`_validate` 43（1.2.2/15 工具）；`_test.mjs` 138、`_test_v11.mjs` 80、`_test_v111.mjs` 93、`_test_v112.mjs` 46 —— **合计 630**。
+6. **测试**：`_test_v12.mjs` 重写为 **230 项**（A 15 工具注册 / B 总览+resume+v12 / C 召回覆盖率/同任务/状态加权/阈值/只读+recall 账 / D eff_task 自动 top3 不记账 / E 同任务优先 / F 不变量 / H0 建 E-02.. / H 信念 新增·修订·上限 40·依据校验·筛选·详情·修订史 / I verify suspects / K digest / L 跨进程（`child_process.spawnSync` 新 node 进程召回）/ M find scope+overview / G 回归 14 / N 兼容）；`_validate` 43（1.2.2/15 工具）；`_test.mjs` 138、`_test_v11.mjs` 80、`_test_v111.mjs` 93、`_test_v112.mjs` 46 —— **合计 631**（v1.2.3）。
 7. **使用者工作台**：T-20261224-019（v1.2.2 完整版落地）走 full 流程；回填真 B：`B-01`（写文件类工具先校验再写，依据 H-11/H-01…）、`B-02`（新会话/新 id 先核桥白名单，依据 E-03/H-18…）、`B-03`（测试别复制使用者工作台、别写死编号，依据 E-04/H-13/C-003）；并演示一次修订（`B-03` 由「先自审再交付」→「自审只能抓一部分，交付前先自己跑全量测试…」）；`eff_digest` 第 9 次。
+
+**v1.2.3（独立评审 23:56 独立验收 1.2.2 六项，2026-12-25 00:1x 修）**：
+1. **信念表完整性**（高）：`parseBeliefs` 表头容错（`id` / `编号`）、**全表扫描**（空行/说明行不再让旧 B 消失）、记 `issues`（非 B 行/列数不足/缺表头）；`writeBeliefs` 遇旧文件异常**拒写**（不静默丢旧判断）；`believe` 写入前规范化+校验全部旧行能读回、**写后全字段读回、失败回滚原文件、不记账**；`normBeliefField` 与解析同一条路（`**` 去掉、`|` 转义、换行变空格——返回的 changed 用规范化值）。
+2. **修订可回放**（高）：`belief_revised` 账本存**完整 before/after 字段 + 完整 reason + taskId**；新建也存 `after`/`taskId`；`eff_beliefs{id}.history` 返回 `before/after/reason/restorable`；v1.2.3 之前的旧记录标 `restorable:false`（只有摘要，旧值不可完整还原）。
+3. **精确引用**（中）：`REF_RE` 用 lookbehind/lookahead；E/O 支持两位以上（`E-…-100`）；C/H/B 整 ID；`suspects` 按**精确 token** 判 B 引用 E，并加「同任务 B 反查」（账本 `belief_*` 的 `taskId`）——`E-…-10` 不再误中 `E-…-100`。
+4. **召回**（中）：`pickBullet` 认标签后的括号说明（`- **事**（…）：…`）；`eff_recall` 显式记 `recall` 账时**不记查询原话**（只记命中 id/条数）；单字/无可用词不记账；公开 README/注释同步为「只读不改卡；显式调用记 1 条 recall 计数（不含查询原话）；自动 top3 不记」。
+5. **周报与测试**（中）：`newH` 按**新增 ID**计（每个 H 取最早一条 heuristic 事件；旧账一事件多 H 也能识别）；`_test_v111.mjs` D 段改**动态基线**（basePartial/baseRefuted/baseUnknown/baseInvalid）；`E-20261224-05` 追加勘误；README 例子同步。
+6. **`_fixture` 全合成化**：示例任务/设计卡/复盘卡/案例/周报/ledger/README 里的真实工作区名、仓库名、评审名、用户决策全换成合成示例（`示例区`/`example-plugin`/`评审`…）；`_pub_eff.cjs` 残留扫描加 `.jsonl`。
+结果：`_test.mjs` **138/138**、`_test_v11.mjs` **80/80**、`_test_v111.mjs` **93/93**、`_test_v112.mjs` **46/46**、`_test_v12.mjs` **231/231**（+C22b 不记原话）、`_validate.mjs` **43/43**（1.2.3/15 工具）；`_fixture` 私密词 0（仅保留通用 "GitHub" 字样）；`_fixture` 13 文件、使用者工作台未动。**注意**：信念字段里的 `**`/`|`/换行会被规范化（记返回/账本的值为准）。
 
 **边界（v1.2 完整）**：`eff_recall` 是词法 2-gram 检索（无向量/无 LLM 判重），近义/换说法可能召回不到；`eff_task` top3 只是"可能相关"；`eff_believe` 依据引用只校验**存在/状态**（不判语义真假）；`suspects` 按引用/任务号/文本提及，不做语义判断；信念 ≤40 条；跨进程测试=同机新 node 进程（状态只在文件，所以任何 DSH 会话/重启后都能召回；未真开第二个 DSH 会话实测）；**未做** v1.3（双环/学习层次）、v2.0（接觉觉寺/人格/自学习）；`_fixture` 未动（不含 beliefs.md，`ensureWorkbench` 首次写入时自动补）。
 ## 六、已知边界 / 未做
@@ -164,7 +174,7 @@ node _validate.mjs    # 43 passed, 0 failed（元数据/连接点/根目录文�
 - 工作台是 md 文件（人可直接看/手改）；工具负责格式与追加，不做数据库/并发锁（单人单机用；并发写同一文件不做保护）。
 - `eff_find` 是逐行子串搜索（不建索引），工作台大起来后慢——量级到几百文件时再说。
 - 只在本机 DSH 0.3.0-rc.4 验证；不要拿到别的环境当"已测"。
-- 版本 1.2.2（2026-12-24；1.0.0 首发 → 1.0.1 独立评审第二轮 5 项 → 1.0.2 独立评审第三轮 3 项 → 1.1.0 用户路线图 v1.1：环境观察/事实与假设/行动预期/结果验证 → 1.1.1 独立评审第四轮 5 项 → 1.1.2 独立评审第五轮 2 项：目录解析严格化/预期结构统一校验 → **1.2.0 最小**：eff_recall 经验召回 + eff_task 自动 top3 + resume → **1.2.1**：纠错（周报数字排序/并列按数字/真只读/空词形状/F12 快照））。
+- 版本 1.2.3（2026-12-25；1.0.0 首发 → 1.0.1 独立评审第二轮 5 项 → 1.0.2 独立评审第三轮 3 项 → 1.1.0 用户路线图 v1.1：环境观察/事实与假设/行动预期/结果验证 → 1.1.1 独立评审第四轮 5 项 → 1.1.2 独立评审第五轮 2 项：目录解析严格化/预期结构统一校验 → **1.2.0 最小**：eff_recall 经验召回 + eff_task 自动 top3 + resume → **1.2.1**：纠错（周报数字排序/并列按数字/真只读/空词形状/F12 快照）→ **1.2.2**：v1.2 完整（信念层/suspects/digest 经验与信念/跨进程/回填 B）→ **1.2.3**：独立评审 6 项（表完整性+回滚/账本完整 before-after/精确引用/括号+不记原话/新 H 按新增 ID/fixture 全合成））。
 
 ## 七、公开仓库 / 相关
 

@@ -396,7 +396,7 @@ export function apply(ctx, config = {}) {
       name: 'eff_recall',
       host: 'independent',
       description:
-        '经验召回（v1.2 最小）：{query?, taskId?, limit?} → 在规则 H / 案例 C / 观察 O / 预期 E 里找相关经验，返回命中条目 + 为什么命中（why=共同词）。开工前/接活时用；只提示，不强制读。排序：命中词多→同任务优先→新的在前；不给 query/taskId 会报错。只读、不写账本。',
+        '经验召回（v1.2）：{query?, taskId?, limit?} → 在规则 H / 案例 C / 信念 B / 观察 O / 预期 E 里找相关经验，返回命中 + 为什么命中（why=共同词）+ 分数。开工前/接活时用；只提示，不强制读。排序：查询词覆盖率↓→同任务优先→新的（id 数字）优先；不给 query/taskId 会报错。只读（不改任何卡/规则/目录）；显式调用在 ledger 记 1 条「recall」计数（只记命中 id 与条数，不记查询原话；空词不记）；eff_task 自动 top3 不记。',
       parameters: obj(
         {
           query: { ...STR, description: '关键词/短语（中文按 2-gram、英文按整词匹配；可空，但得给 taskId）' },

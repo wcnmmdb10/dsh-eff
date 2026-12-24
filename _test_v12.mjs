@@ -83,6 +83,7 @@ const ledgerLines = () => readFile('ledger.jsonl').replace(/\r\n/g, '\n').split(
 const nowD = new Date()
 const DAY = `${nowD.getFullYear()}${String(nowD.getMonth() + 1).padStart(2, '0')}${String(nowD.getDate()).padStart(2, '0')}`
 const DAY_ISO = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, '0')}-${String(nowD.getDate()).padStart(2, '0')}`
+const NEXT_ISO = (() => { const d = new Date(nowD.getTime() + 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` })()
 const t1File = readDir('tasks')[0]
 const t1Id = t1File.match(/^T-\d{8}-\d{3}/)[0]
 const t1Text0 = readFile(`tasks/${t1File}`)
@@ -158,9 +159,10 @@ async function main() {
 
   // 显式召回每调 1 次记 1 行 recall 账（v1.2 度量）；不写其它账、不改卡片
   const recLines = ledgerLines().filter((l) => { try { return JSON.parse(l).kind === 'recall' } catch { return false } }).map((l) => JSON.parse(l))
-  eq(recLines.length, 5, 'C22 5 次显式召回 → 5 行 recall 账')
+  eq(recLines.length, 4, 'C22 4 次显式召回（r1/r2/r4/r5）→ 4 行 recall 账（r3 单字无可用词，不记）')
+  ok(!recLines.some((e) => /先扫引用|量子力学|引用/.test(e.summary)), 'C22b recall 账不记查询原话（只记命中 id/条数）')
   ok(recLines.every((e) => typeof e.summary === 'string' && e.summary.startsWith('召回：') && e.evidence === '工作台/ledger.jsonl'), 'C23 recall 账带 summary（召回：…）/evidence')
-  ok(recLines.some((e) => e.summary.includes('0 命中')), 'C23b 空词召回也记一行（0 命中），可度量')
+  ok(recLines.some((e) => e.summary.includes('0 命中')), 'C23b 有词但 0 命中（量子力学）记一行（0 命中），可度量')
   eq(readFile('heuristics.md'), heurText0, 'C24 召回不改 heuristics.md')
   eq(readFile(`tasks/${t1File}`), t1Text0, 'C25 召回不改任务卡')
 
@@ -176,7 +178,7 @@ async function main() {
   ok(autoIds.includes('H-01') && autoIds.includes('C-001'), 'D7 自动附里命中 H-01 与 C-001（整理/引用/目录）')
   ok(String(t2.recall.note).includes('相关经验'), 'D8 自动附带提示 note（只提示不强制读）')
   ok(String(t2.note).includes('六条件缺'), 'D9 旧行为不变：六条件缺仍提示')
-  eq(ledgerLines().length, ledger0.length + 5 + 1, 'D10 eff_task 自动召回不记 recall 账，只追加 1 行 task_created')
+  eq(ledgerLines().length, ledger0.length + 4 + 1, 'D10 eff_task 自动召回不记 recall 账，只追加 1 行 task_created')
   eq(ledgerLines().at(-1).includes('"kind":"task_created"') || JSON.parse(ledgerLines().at(-1)).kind === 'task_created', true, 'D11 末行账本是 task_created')
   ok(t2.recall.hits.every((h) => h.sameTask === false || h.sameTask === true), 'D12 sameTask 是布尔（不是 undefined）')
 
@@ -185,7 +187,7 @@ async function main() {
   ok(rt.query.includes('整理目录引用与备份') && rt.query.includes('把引用扫一遍'), 'D14 taskId 召回的 query = 标题+目标')
   ok(rt.hits.map((h) => h.id).includes('H-01'), 'D15 taskId 召回命中 H-01')
   ok(lossless(rt), 'D16 taskId 召回输出 JSON 无损')
-  eq(ledgerLines().length, ledger0.length + 5 + 1 + 1, 'D17 显式 taskId 召回记 1 行 recall 账')
+  eq(ledgerLines().length, ledger0.length + 4 + 1 + 1, 'D17 显式 taskId 召回记 1 行 recall 账')
   eq(JSON.parse(ledgerLines().at(-1)).kind === 'recall' && JSON.parse(ledgerLines().at(-1)).taskId === t2.id, true, 'D18 recall 账带 taskId')
 
   /* ---------- E. 同任务优先 / 新旧 / 四类来源 ---------- */
@@ -223,11 +225,11 @@ async function main() {
   eq(readFile('heuristics.md'), heurText0, 'F1 heuristics.md 全程未被改')
   eq(readFile(`tasks/${t1File}`), t1Text0, 'F2 旧任务卡未被改')
   const nowLedger = ledgerLines()
-  // ledger0 + C(5 recall) + D(task_created 1 + rt recall 1) + E(c1,c2 case_added 2 + ra/rb/rc recall 3 + o1 1 + e1 1 + rd recall 1 + re recall 1) = +16
-  eq(nowLedger.length, ledger0.length + 16, 'F3 账本只追加 16 行（5+2+9，全是 recall/task_created/case_added/observation/expectation）')
+  // ledger0 + C(4 recall) + D(task_created 1 + rt recall 1) + E(c1,c2 case_added 2 + ra/rb/rc recall 3 + o1 1 + e1 1 + rd recall 1 + re recall 1) = +15
+  eq(nowLedger.length, ledger0.length + 15, 'F3 账本只追加 15 行（4+2+9，全是 recall/task_created/case_added/observation/expectation）')
   ok(nowLedger.slice(0, ledger0.length).every((l, i) => l === ledger0[i]), 'F4 旧账本行一字未动（只追加）')
   const nowRecall = nowLedger.filter((l) => { try { return JSON.parse(l).kind === 'recall' } catch { return false } })
-  eq(nowRecall.length, 11, 'F5 recall 账 11 行（C 5 + rt 1 + ra/rb/rc 3 + rd 1 + re 1）；eff_task 自动召回不记')
+  eq(nowRecall.length, 10, 'F5 recall 账 10 行（C 4 + rt 1 + ra/rb/rc 3 + rd 1 + re 1）；eff_task 自动召回不记')
   ok(nowRecall.every((l) => /"summary":"召回：/.test(l)), 'F5b 每行 recall 都以「召回：」开头')
 
   const ov1 = await call('eff')
@@ -236,7 +238,7 @@ async function main() {
   eq([ov1.resume.open[0].id, ov1.resume.open[0].title], [t2.id, '整理目录引用与备份'], 'F8 resume.open[0] = t2 的 id/title')
   ok(typeof ov1.resume.open[0].next === 'string' && ov1.resume.open[0].next.length > 0, 'F9 resume 带 next')
   eq(ov1.resume.lastDigest, '工作台/meta/2026-12-24-第1次-试跑周报.md', 'F10 lastDigest 仍指向第 1 次周报（v12 测试后面才写 digest）')
-  eq(ov1.v12.recalls, 11, 'F10b overview.v12.recalls = 11（与账本一致）')
+  eq(ov1.v12.recalls, 10, 'F10b overview.v12.recalls = 10（与账本一致）')
 
   const f1 = await call('eff_find', { query: '蓝鲸验证词' })
   ok(f1.total >= 2, 'F11 eff_find 旧检索仍正常（未被改）')
@@ -376,22 +378,35 @@ async function main() {
 
   /* ---------- K. digest：经验与信念 + counts.beliefs + beliefChanges ---------- */
   const metaBefore = readDir('meta').length
+  // v1.2.3：本周期新增按 ledger 动态算（跨日期不写死）
+  const ledK = ledgerLines().map((l) => { try { return JSON.parse(l) } catch { return null } }).filter(Boolean)
+  const inK = (e) => String(e.ts || '').slice(0, 10) === DAY_ISO
+  const expNewC = ledK.filter((e) => e.kind === 'case_added' && inK(e)).length
+  const expNewH = (() => {
+    const first = new Map()
+    for (const e of ledK) {
+      if (e.kind !== 'heuristic_promoted' && e.kind !== 'heuristic_falsified') continue
+      for (const id of String(e.summary || '').match(/H-\d+/g) || []) if (!first.has(id) || String(e.ts) < first.get(id)) first.set(id, String(e.ts))
+    }
+    return [...first.values()].filter((ts) => String(ts).slice(0, 10) === DAY_ISO).length
+  })()
+  const expTasks = new Set(ledK.filter((e) => e.kind === 'task_created' && inK(e)).map((e) => e.taskId)).size
   const dg = await call('eff_digest', { period: DAY_ISO, observation: 'v12 自测', next: '发版' })
   eq(dg.n, metaBefore + 1, 'K1 周报序号 = 原 meta 文件数 + 1（动态，不写死）')
-  ok(fs.existsSync(path.join(WB, 'meta', `2026-12-24-第${dg.n}次-试跑周报.md`)), 'K2 周报已写盘')
-  const dgTxt = readFile(`meta/2026-12-24-第${dg.n}次-试跑周报.md`)
+  ok(fs.existsSync(path.join(WB, 'meta', `${DAY_ISO}-第${dg.n}次-试跑周报.md`)), 'K2 周报已写盘')
+  const dgTxt = readFile(`meta/${DAY_ISO}-第${dg.n}次-试跑周报.md`)
   ok(dgTxt.includes('经验与信念（v1.2）'), 'K3 周报含「经验与信念（v1.2）」段')
   ok(dgTxt.includes('信念 5（活跃 3'), 'K4 周报列出信念总数与状态计数（5；活跃 3）')
   ok(dgTxt.includes('本周期新增 B 5') && dgTxt.includes('修订 3'), 'K5 本周期：新增 B 5（B-01..B-05）、修订 3')
-  ok(dgTxt.includes('新 H 1') && dgTxt.includes('新 C 3'), 'K6 本周期：新 H 1（fixture 账本）、新 C 3（fixture 1 + 本次 2）')
+  ok(dgTxt.includes(`新 H ${expNewH}（按新增 ID）`) && dgTxt.includes(`新 C ${expNewC}`), `K6 本周期：新 H ${expNewH}（按新增 ID，动态算）、新 C ${expNewC}（动态算）`)
   eq(dg.counts.beliefs, 5, 'K7 counts.beliefs = 5')
-  eq(dg.beliefChanges, { added: 5, revised: 3, review: 1, newHeuristics: 1, newCases: 3 }, 'K8 beliefChanges 结构化返回')
-  eq(dg.newInPeriod.tasks, 2, 'K9 本周期新增任务 2（t2 + G5 前只有 t2 → 此时应 1？见下）')
+  eq(dg.beliefChanges, { added: 5, revised: 3, review: 1, newHeuristics: expNewH, newCases: expNewC }, 'K8 beliefChanges 结构化返回（新 H 按新增 ID）')
+  eq(dg.newInPeriod.tasks, expTasks, `K9 本周期新增任务 = 当日 task_created 去重数（${expTasks}）`)
   ok(lossless(dg), 'K10 digest 返回 JSON 无损')
 
   const dg2 = await call('eff_digest', { period: '不知道' })
   eq(dg2.beliefChanges, null, 'K11 period 无法识别 → beliefChanges=null（不瞎算）')
-  ok(readFile(`meta/2026-12-24-第${dg2.n}次-试跑周报.md`).includes('经验与信念（v1.2）'), 'K12 无法识别周期时周报仍含信念段')
+  ok(readFile(`meta/${DAY_ISO}-第${dg2.n}次-试跑周报.md`).includes('经验与信念（v1.2）'), 'K12 无法识别周期时周报仍含信念段')
   const dg3 = await call('eff_digest', { period: '1999' })
   eq([dg3.beliefChanges.added, dg3.beliefChanges.revised, dg3.beliefChanges.newCases, dg3.beliefChanges.newHeuristics], [0, 0, 0, 0], 'K13 1999 周期：本周期新增 0（不把今天算进去）')
 
@@ -441,7 +456,7 @@ async function main() {
   eq(ov2.v12.revisions, 3, 'M7 v12.revisions = 3')
   const recCount = ledgerLines().filter((l) => { try { return JSON.parse(l).kind === 'recall' } catch { return false } }).length
   eq(ov2.v12.recalls, recCount, 'M8 v12.recalls = 账本 recall 行数')
-  eq(ov2.resume.lastDigest, `工作台/meta/2026-12-24-第${dg3.n}次-试跑周报.md`, 'M9 lastDigest = 最新一份周报（数字排序：第 4 次 > 第 3 次）')
+  eq(ov2.resume.lastDigest, `工作台/meta/${DAY_ISO}-第${dg3.n}次-试跑周报.md`, 'M9 lastDigest = 最新一份周报（数字排序：第 4 次 > 第 3 次）')
   ok(ov2.v12.lastDigest === ov2.resume.lastDigest, 'M10 v12.lastDigest 与 resume 一致')
   ok(ov2.v12.openNext.some((x) => x.id === t2.id && x.next.length > 0), 'M11 v12.openNext 含 t2 的 next')
 
@@ -462,12 +477,12 @@ async function main() {
   }
   // G2 周报排序按「第N次」的数字：第10次 不能排到第2次前（否则 lastDigest 取错）
   {
-    for (let i = 2; i <= 10; i++) fs.writeFileSync(path.join(WB, 'meta', `2026-12-24-第${i}次-试跑周报.md`), `# 第${i}次\n`)
+    for (let i = 2; i <= 10; i++) fs.writeFileSync(path.join(WB, 'meta', `${DAY_ISO}-第${i}次-试跑周报.md`), `# 第${i}次\n`)
     const o2 = await call('eff')
-    eq(o2.resume.lastDigest, '工作台/meta/2026-12-24-第10次-试跑周报.md', 'G2a lastDigest=第10次（数字排序，不被第2次..第9次截胡）')
-    fs.writeFileSync(path.join(WB, 'meta', '2026-12-25-第1次-试跑周报.md'), '# 次日晚\n')
+    eq(o2.resume.lastDigest, `工作台/meta/${DAY_ISO}-第10次-试跑周报.md`, 'G2a lastDigest=第10次（数字排序，不被第2次..第9次截胡）')
+    fs.writeFileSync(path.join(WB, 'meta', `${NEXT_ISO}-第1次-试跑周报.md`), '# 次日晚\n')
     const o3 = await call('eff')
-    eq(o3.resume.lastDigest, '工作台/meta/2026-12-25-第1次-试跑周报.md', 'G2b 跨天：日期优先 → lastDigest 取次日第1次')
+    eq(o3.resume.lastDigest, `工作台/meta/${NEXT_ISO}-第1次-试跑周报.md`, 'G2b 跨天：日期优先 → lastDigest 取次日第1次')
   }
   // G3 「较新的在前」按数字比较（非补零 id：C-9 比 C-11 旧，不能字符串比成 C-9 新）
   {

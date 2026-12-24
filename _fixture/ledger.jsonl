@@ -1,8 +1,8 @@
-{"ts":"2026-12-24T02:30:00+08:00","kind":"task_created","taskId":"T-20261224-001","summary":"整理大肥鱼区并发布 dsh-tanjiu v1.0.2","evidence":"工作台/tasks/T-20261224-001-整理大肥鱼区并发插件v1.0.2.md"}
+{"ts":"2026-12-24T02:30:00+08:00","kind":"task_created","taskId":"T-20261224-001","summary":"整理示例区并发布 example-plugin v1.0.2","evidence":"工作台/tasks/T-20261224-001-整理示例区并发布示例插件v1.0.0.md"}
 {"ts":"2026-12-24T02:31:00+08:00","kind":"brief_done","taskId":"T-20261224-001","summary":"方案 B（就地归类+导航+只推已公开插件）优于 A（挪 D 盘）；先扫引用","evidence":"工作台/briefs/T-20261224-001-设计卡.md"}
 {"ts":"2026-12-24T02:34:00+08:00","kind":"action","taskId":"T-20261224-001","summary":"跑 _tidy.cjs：moved=452/text-changed=43/board 2；tools kept=67→_scratch 354→_data 55；agent kept=141→_out 24","evidence":"agent/_out/_tidy-report.txt"}
-{"ts":"2026-12-24T02:37:00+08:00","kind":"outcome","taskId":"T-20261224-001","summary":"发布副本测试 62/62、126/126、_validate OK；push commit 3544790；remote HEAD 一致；0 私密词/0 本机路径","evidence":"github.com/wcnmmdb10/dsh-tanjiu@3544790"}
+{"ts":"2026-12-24T02:37:00+08:00","kind":"outcome","taskId":"T-20261224-001","summary":"发布副本测试 62/62、126/126、_validate OK；push commit 3544790；remote HEAD 一致；0 私密词/0 本机路径","evidence":"github.com/example-org/example-plugin@3544790"}
 {"ts":"2026-12-24T02:40:00+08:00","kind":"retro_done","taskId":"T-20261224-001","summary":"预期 20min 实际 10min；stale 4 处接受未修；差点带本地维护脚本进公开仓（已停）","evidence":"工作台/retros/T-20261224-001-复盘卡.md","level":"I/II"}
 {"ts":"2026-12-24T02:40:00+08:00","kind":"case_added","taskId":"T-20261224-001","summary":"C-001 先扫引用再归类（目录整理法）；状态待验","evidence":"工作台/cases/C-001-先扫引用再归类-目录整理法.md"}
 {"ts":"2026-12-24T02:40:00+08:00","kind":"heuristic_promoted","taskId":"T-20261224-001","summary":"H-01 先扫引用再归类（待验）；H-02 公布前副本跑测试+扫私密（有效）","evidence":"工作台/heuristics.md"}
-{"ts":"2026-12-24T02:55:00+08:00","kind":"task_created","taskId":"T-20261224-001","summary":"效率工具 v0.2 设计稿落地 + 工作台模板/示例搭好（用户 02:54 拍板：单个 AI、轻量 md、参考白龙）","evidence":"文档/项目/效率工具-v0.2-设计稿-20261224.md"}
+{"ts":"2026-12-24T02:55:00+08:00","kind":"task_created","taskId":"T-20261224-001","summary":"效率工具 v0.2 设计稿落地 + 工作台模板/示例搭好（用户 02:54 拍板：单个 AI、轻量 md、参考评审）","evidence":"CHANGELOG.md（设计/取舍记录）"}

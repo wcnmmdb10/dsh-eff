@@ -1,5 +1,18 @@
 # CHANGELOG · dsh-eff
 
+## v1.2.3（2026-12-25 00:1x）——独立评审独立验收 1.2.2 六项修复
+
+独立评审（msg_my1qurmg）对 1.2.2 独立验收结论：**暂不通过**（本地 630/630 中 1 处、隔离原生 26 调用 15 工具、公开副本 630/630；B 引用存在/B-03 翻史/H-20/第 9 次周报新增 3、修订 1 属实），提 6 项：
+1. **信念表完整性（高）**：临时库把表头改 `| 编号 |` 或两行间空一行再加 → 旧信念直接消失；`**test**  x` 读回失败但已改、账零追加 → `parseBeliefs` 表头容错 + 全表扫描 + `issues`；`writeBeliefs` 遇旧表异常拒写；`believe` 写入前校验全部旧行 + `normBeliefField` 同路往返 + **写后全字段读回、失败回滚原文件不记账**。
+2. **修订可回放（高）**：旧→新仅 40 字摘要、原因 60 字、`taskId` 恒 null → `belief_added/revised` 账本存完整 `before/after`、完整 `reason`、`taskId`；`history` 返回 `restorable`（旧记录标不可完整还原）。
+3. **精确引用（中）**：`E-…-10` 误中 `E-…-100` / 两位以上 E/O 不识别 → lookbehind/lookahead 精确 token 提取、E/O 支持两位以上、C/H/B 整 ID；`suspectSets` 按精确 token + 任务号（B 反查账本 `taskId`）。
+4. **召回（中）**：案例 bullet 标签后带括号说明（`- **事**（…）：…`）取不到字段 → `pickBullet` 支持括号；显式召回账本曾记查询原话 30 字 → 改为**不记原话**（只记命中 id/条数；空词不记）；README/注释同步为「只读不改卡；显式调用记 1 条 recall 计数（不含查询原话）；自动 top3 不记」。
+5. **周报与测试（中）**：`newH` 按事件计（1 新增+更新+证伪=新 3）→ 按**新增 ID**（各 H 最早事件；多 H 一事件也识别）；`_test_v111` D 段复制使用者工作台还硬编码基线 → 动态基线（`basePartial/baseRefuted/baseUnknown/baseInvalid`）；E-05 追加勘误；README 例子同步。
+6. **fixture 脱敏（中）**：`_fixture` 的 examples/ledger/卡片仍有真实工作区名/仓库名/评审名/用户决策；`_pub_eff` 残留扫描漏 `.jsonl` → `_fixture` 13 文件全合成化（`示例区`/`example-plugin`/`评审`/合成 ledger）；`TEXT_EXT` 加 `.jsonl`；示例任务文件名改为 `…示例插件v1.0.2.md`（发布副本仍 1.0.0）。
+
+测试：`_test.mjs` **138/138**、`_test_v11.mjs` **80/80**、`_test_v111.mjs` **93/93**、`_test_v112.mjs` **46/46**、`_test_v12.mjs` **231/231**（C22 5→4 行 + C22b 不记原话 + K 段动态算）、`_validate.mjs` **43/43**（1.2.3/15 工具）——**合计 631**；`_fixture` 私密词 0；使用者工作台未动。
+未做/边界：独立评审第 7 轮复验未做（额度紧）；`eff_recall` 仍是词法召回；信念 ≤40；`restorable=false` 的旧账只能看摘要。
+
 ## v1.2.2（2026-12-24 23:45）——v1.2 完整版（用户 23:28「你先把 1.2 完整跑出来」「做出来」）
 
 v1.2.0 最小三件（eff_recall/eff_task top3/resume）→ v1.2.1 自审纠错 → v1.2.2 按设计稿做完：
