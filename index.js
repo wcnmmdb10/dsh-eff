@@ -4,7 +4,8 @@
  * 依据：CHANGELOG.md（设计/取舍记录）（§5 对象与数据模型、§6 五步流程、§7 边界、§9 插件化）。
  * 数据：工作台/（tasks / briefs / retros / cases / heuristics.md / meta / ledger.jsonl）。
  *
- * 工具：eff（总览）、eff_task、eff_brief、eff_observe、eff_expect、eff_verify、eff_log、eff_retro、eff_case、eff_heuristic、eff_digest、eff_find。
+ * 工具（13）：eff（总览）、eff_task、eff_brief、eff_observe、eff_expect、eff_verify、eff_log、eff_retro、eff_case、eff_heuristic、eff_digest、eff_recall、eff_find。
+ * v1.2（最小）：eff_recall 经验召回 + eff_task 自动附 top3 相关经验 + eff 总览 resume（上次做到哪）。
  * 边界：只动工作台目录；只追加/新建卡片与 ledger；不删东西、不改配置/权限、不自动升级、不编经历。
  */
 import * as S from './lib/store.js'
@@ -73,7 +74,16 @@ export function apply(ctx, config = {}) {
       output: out,
       isConcurrencySafe: () => false,
       async execute(args) {
-        return S.createTask(wb(), args || {})
+        const r = S.createTask(wb(), args || {})
+        // v1.2（最小）：新建任务时自动附 top3 相关经验（只提示，不强制读；召回失败不影响任务卡）
+        let recall
+        try {
+          const rr = S.recallExperience(wb(), { taskId: r.id, limit: 3 })
+          recall = { total: rr.total, hits: rr.hits, note: rr.total ? '相关经验（只提示，不强制读）；要深挖用 eff_recall' : '没找到相关经验（正常；做完记得 eff_case / eff_heuristic）' }
+        } catch {
+          recall = { total: 0, hits: [], note: '相关经验召回失败（不影响任务卡）；可用 eff_recall 手动查' }
+        }
+        return { ...r, recall }
       },
     }),
   )
@@ -377,6 +387,28 @@ export function apply(ctx, config = {}) {
       isConcurrencySafe: () => true,
       async execute(args) {
         return S.findInWorkbench(wb(), args || {})
+      },
+    }),
+  )
+
+  ctx.effect(() =>
+    ctx.tools.register({
+      name: 'eff_recall',
+      host: 'independent',
+      description:
+        '经验召回（v1.2 最小）：{query?, taskId?, limit?} → 在规则 H / 案例 C / 观察 O / 预期 E 里找相关经验，返回命中条目 + 为什么命中（why=共同词）。开工前/接活时用；只提示，不强制读。排序：命中词多→同任务优先→新的在前；不给 query/taskId 会报错。只读、不写账本。',
+      parameters: obj(
+        {
+          query: { ...STR, description: '关键词/短语（中文按 2-gram、英文按整词匹配；可空，但得给 taskId）' },
+          taskId: { ...STR, description: '按任务找：用该任务的标题+目标当查询（T-YYYYMMDD-NNN）' },
+          limit: { type: 'integer', minimum: 1, maximum: 10, description: '最多几条（默认 5）' },
+        },
+        [],
+      ),
+      output: out,
+      isConcurrencySafe: () => true,
+      async execute(args) {
+        return S.recallExperience(wb(), args || {})
       },
     }),
   )

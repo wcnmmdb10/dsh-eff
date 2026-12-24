@@ -3,7 +3,8 @@
 > 把 `工作台/` 的「轻量 md 五步流程」跑成 DSH 插件：接活前把 **目标/约束/六条件** 写清、多方案先写设计卡、干活记账本、收尾写复盘（反例必填）、沉淀案例与规则 H、每 2–3 件或每天写一次周报。
 > 设计稿：`CHANGELOG.md（设计/取舍记录）`；工作台模板/示例见 `_fixture/`（`templates/`、`tasks/T-20261224-001…`）。
 > 由来：用户 2026-12-24 13:33 让「把设计稿落地」；由作者（lead）实现。**单个 AI、轻量、md 可读可手改**（用户拍板：参考独立评审、单个 AI、轻量）。
-> v1.1（2026-12-24 18:40）：按用户给 GPT 的路线图先做 v1.1「环境观察·事实与假设区分·行动预期·结果验证」——加 `eff_observe`/`eff_expect`/`eff_verify` 三工具（12 工具）。v1.2/1.3/2.0 未动。
+> v1.1（2026-12-24 18:40）：按用户给 GPT 的路线图先做 v1.1「环境观察·事实与假设区分·行动预期·结果验证」——加 `eff_observe`/`eff_expect`/`eff_verify` 三工具（12 工具）。
+> **v1.2（最小，2026-12-24 20:20）**：用户「先做最基本的 1.2，其他复杂的东西暂时不要动」→ 只做三件：`eff_recall` 经验召回、`eff_task` 自动附 **top3** 相关经验（只提示）、`eff` 总览加 `resume`（上次做到哪）；**13 工具**。信念层/度量/跨进程测试/digest 改/publish 发版暂不做；1.3/2.0 未动。
 > **v1.1.2（2026-12-24 19:09）**：独立评审 19:05 第四轮 2 项修复（目录解析严格化——显式路径无效直接报错不回退；预期卡结构统一校验——坏卡单列 `invalidExpectations`，不计成功）——见 `五-补`。
 > **v1.1.1（2026-12-24 18:58）**：独立评审 18:51 独立复验 5 项修复（两位以上编号/标题不误读/checkpoint/预期结构解析/写后校验）——见 `五-补`。
 
@@ -17,12 +18,12 @@
 - **二阶观察**：`eff_digest` 周报（走了几次循环 / 哪条规则被用或被证伪 / 重复犯的错 / 观察方式本身 / 下周 / 悬着没解决的）。
 - **找回上下文**：`eff_find` 无 query=索引（规则/任务/案例/复盘/周报/最近账本）；有 query=全工作台逐行检索（返回文件+行号+片段）。
 
-## 二、12 个工具
+## 二、13 个工具
 
 | 工具 | 作用 | 必填 |
 |---|---|---|
-| `eff` | 总览：工作台路径/计数/进行中任务/待验规则/最近账本/流程/边界；**不知道从哪开始先调它** | — |
-| `eff_task` | 建任务卡 `工作台/tasks/T-YYYYMMDD-NNN-短名.md` + ledger `task_created`；自动取下一个号；六条件缺了给提示 | `title`、`goal` |
+| `eff` | 总览：工作台路径/计数/进行中任务/待验规则/**`resume`（上次做到哪：进行中 next + 最近周报）**/最近账本/流程/边界；**不知道从哪开始先调它** | — |
+| `eff_task` | 建任务卡 `工作台/tasks/T-YYYYMMDD-NNN-短名.md` + ledger `task_created`；自动取下一个号；六条件缺了给提示；**自动附 `recall` top3 相关经验（只提示）** | `title`、`goal` |
 | `eff_brief` | 写设计卡 `工作台/briefs/<任务号>-设计卡.md` + `brief_done`；不覆盖已有 | `taskId`、`problem`、`hypotheses`(≥2)、`recommend` |
 | `eff_observe` | 环境观察 + 事实/假设/推断分开记 → `工作台/observations/O-YYYYMMDD-NN.md` + `observation`；假设/推断必须写 `howKnow`（怎么验证/什么会推翻它） | `kind`、`what`；假设/推断加 `howKnow` |
 | `eff_expect` | 行动前写预期 → `工作台/expectations/E-YYYYMMDD-NN.md`（待验证）+ `expectation` | `taskId`、`action`、`expect`、`check` |
@@ -33,9 +34,10 @@
 | `eff_heuristic` | 规则 H：`op=list/add/update/falsify`；add 自动取下一个 H 号；falsify 标已证伪并保留反例 | add：`rule`；update/falsify：`id` |
 | `eff_digest` | 写周报 `工作台/meta/YYYY-MM-DD-第N次-试跑周报.md`；自动统计 + 可选 realTasks 表/重复错/观察方式/下周/悬着 | —（建议至少给 observation/next） |
 | `eff_find` | `{query?, scope?, limit?}`：无 query=索引；有 query=检索（文件+行号+片段） | — |
+| `eff_recall` | 经验召回：`{query? 或 taskId?, limit?}` → 从 规则 H / 案例 C / 观察 O / 预期 E 找相关经验（命中词数↓→同任务优先→新的；limit 默认 5 上限 10）；只读、不写账本 | query 或 taskId |
 
 **典型一轮**（详见 `_fixture/README.md`）：
-`eff` → `eff_task` →（多方案/超半天/返工风险大时）`eff_brief` → `eff_observe`(看清处境/事实与假设) → `eff_expect`(先写预期) → 干活 + `eff_log`(action/outcome) → `eff_verify`(结果验证) → `eff_retro`(带 `status:'完成'`) → `eff_case`/`eff_heuristic` → 每 2–3 件或每天 `eff_digest` → `eff_find` 找回。
+`eff`（先看 `resume`）→ `eff_task`（自动附 top3；或 `eff_recall`）→（多方案/超半天/返工风险大时）`eff_brief` → `eff_observe`(看清处境/事实与假设) → `eff_expect`(先写预期) → 干活 + `eff_log`(action/outcome) → `eff_verify`(结果验证) → `eff_retro`(带 `status:'完成'`) → `eff_case`/`eff_heuristic` → 每 2–3 件或每天 `eff_digest` → `eff_find` 找回。
 
 ## 三、放哪 / 怎么装（DSH 插件）
 
@@ -65,27 +67,30 @@
 
 ```powershell
 cd dsh-eff
-node _test.mjs        # 138 passed, 0 failed（v1.0 函数级：12 工具注册 + 错误路径 + ledger 只追加 + 原卡不动 + 复验负例）
+node _test.mjs        # 138 passed, 0 failed（v1.0 函数级：13 工具注册 + 错误路径 + ledger 只追加 + 原卡不动 + 复验负例）
 node _test_v11.mjs    # 80 passed, 0 failed（v1.1 新工具：observe/expect/verify 正负路径 + v11 统计 + 检索圈定 + 零变更）
 node _test_v111.mjs   # 93 passed, 0 failed（v1.1.1：101 条编号压力 + 标题/分隔 + checkpoint + 预期解析/替换 + 基线快照）
-node _test_v112.mjs   # 46 passed, 0 failed（v1.1.2：R 目录解析 12 项 + S 结构校验 34 项；模拟 HOME 测默认，不碰真实工作台）
-node _validate.mjs    # 40 passed, 0 failed（元数据/连接点/根目录文件/工作台存在性/_fixture/12 工具）
+node _test_v112.mjs   # 46 passed, 0 failed（v1.1.2：R 目录解析 12 项 + S 结构校验 34 项；模拟 HOME 测默认，不碰使用者工作台）
+node _test_v12.mjs    # 80 passed, 0 failed（v1.2 最小：eff_recall 召回/排序/同任务优先/四类来源/limit/错误路径 + eff_task 附 top3 + resume + 只读不写账）
+node _validate.mjs    # 41 passed, 0 failed（元数据/连接点/根目录文件/工作台存在性/_fixture/13 工具）
 ```
 
-`_test.mjs` 与 `_test_v11.mjs` 都用固定基线 `dsh-eff/_fixture/`（13 文件，无 T-002）复制到 `os.tmpdir()` 的临时目录跑，跑完删临时目录；**不碰真实工作台**，可重复跑（日期/任务号按「今天」动态取：本地×2、TZ=UTC 模拟 12-25、TZ=America/Los_Angeles 模拟 12-23 都过；v1.1.1 又验证：本地×2、TZ=UTC、TZ=LA）。已测：注册 schema、工具正/负路径、自动编号、重复卡不覆盖、状态校验、反例必填、六条件提示、heuristics 增改证伪与解析、周报第 N 次不覆盖、eff_find 检索/scope/limit/索引、ledger 只追加、原 T-001 未改、原文件不丢；**v1.0.1 复验负例**（L 段 27 项：eff_find 无损 JSON/手改状态行/复盘零变更/规则含 `|`/反例追加/周报周期新增/fixture 不脏）；**v1.0.2 复验负例**（L7 段 11 项：标题含「部署状态：异常」不误读/空值状态行只填本行/下一行目标原字节保留/独立行状态读写/1999 周报不列今天任务/新增按 ledger/mtime 改动不改新增）；**v1.1**（`_test_v11.mjs` 80 项）；**v1.1.1**（`_test_v111.mjs` 87 项：A 两位以上编号 101 条观察+预期不重号可核验 / B 标题「部署｜状态：异常」与 `│`/`｜`/`|`/独立行 状态读写 / C checkpoint / D 正文示例判定不算数、`$&` 字面不展开、CRLF、重复结果节/重复核验零变更、写前校验、非法 scope 报错 / E 真实工作台前后快照一致）。
+`_test.mjs` 与 `_test_v11.mjs` 都用固定基线 `dsh-eff/_fixture/`（13 文件，无 T-002）复制到 `os.tmpdir()` 的临时目录跑，跑完删临时目录；**不碰使用者工作台**，可重复跑（日期/任务号按「今天」动态取：本地×2、TZ=UTC 模拟 12-25、TZ=America/Los_Angeles 模拟 12-23 都过；v1.1.1 又验证：本地×2、TZ=UTC、TZ=LA）。已测：注册 schema、工具正/负路径、自动编号、重复卡不覆盖、状态校验、反例必填、六条件提示、heuristics 增改证伪与解析、周报第 N 次不覆盖、eff_find 检索/scope/limit/索引、ledger 只追加、原 T-001 未改、原文件不丢；**v1.0.1 复验负例**（L 段 27 项：eff_find 无损 JSON/手改状态行/复盘零变更/规则含 `|`/反例追加/周报周期新增/fixture 不脏）；**v1.0.2 复验负例**（L7 段 11 项：标题含「部署状态：异常」不误读/空值状态行只填本行/下一行目标原字节保留/独立行状态读写/1999 周报不列今天任务/新增按 ledger/mtime 改动不改新增）；**v1.1**（`_test_v11.mjs` 80 项）；**v1.1.1**（`_test_v111.mjs` 87 项：A 两位以上编号 101 条观察+预期不重号可核验 / B 标题「部署｜状态：异常」与 `│`/`｜`/`|`/独立行 状态读写 / C checkpoint / D 正文示例判定不算数、`$&` 字面不展开、CRLF、重复结果节/重复核验零变更、写前校验、非法 scope 报错 / E 使用者工作台前后快照一致）。
+
+**v1.2（最小）**（`_test_v12.mjs` 80 项：A 13 工具注册 / B 总览+resume / C 召回基线·无关·单字·空参·未知 taskId·limit·只读不写账 / D 自动 top3+taskId 召回 / E 同任务优先+新旧+四类来源 / F 不变量·旧账本一字不动·`_fixture` 未改）测试只用 `_fixture` 临时副本；使用者工作台未动。
 
 真事务试跑记录与验收（只在本机，含私人细节）：`CHANGELOG.md`；工作台自记录见 `工作台/tasks/T-20261224-001-…` 与 `eff_digest` 周报。
 
-2026-12-24 13:38 真跑（T-20261224-002，真实工作台）：`eff` → `eff_task` → `eff_brief` → `eff_log`×2 → `eff_retro`(status=完成) → `eff_case` → `eff_heuristic add` → `eff_digest` → `eff_find` 全通；工作台新增 T-002 卡/设计卡/复盘卡/C-002/H-11/第 2 次周报 + ledger 7 条追加（8→15 行）；T-001 等原卡未动。
+2026-12-24 13:38 真跑（T-20261224-002，使用者工作台）：`eff` → `eff_task` → `eff_brief` → `eff_log`×2 → `eff_retro`(status=完成) → `eff_case` → `eff_heuristic add` → `eff_digest` → `eff_find` 全通；工作台新增 T-002 卡/设计卡/复盘卡/C-002/H-11/第 2 次周报 + ledger 7 条追加（8→15 行）；T-001 等原卡未动。
 
-## 五-补、复核与修订（v1.0.1 13:50 / v1.0.2 14:40 / v1.1.1 18:58 / v1.1.2 19:09）
+## 五-补、复核与修订（v1.0.1 13:50 / v1.0.2 14:40 / v1.1.1 18:58 / v1.1.2 19:09 / v1.2 20:20 最小）
 
-独立评审 13:45 独立只读复核（独立 DSH 原生管线 40 次调用、临时副本）提了 5 个问题，已逐项修并复验；**只改插件/测试/文档，没动真实工作台**：
+独立评审 13:45 独立只读复核（独立 DSH 原生管线 40 次调用、临时副本）提了 5 个问题，已逐项修并复验；**只改插件/测试/文档，没动使用者工作台**：
 
 1. `eff_find` 全命中时返回 `note: undefined` → DSH 报 "value is not lossless JSON"（limit 截断时反而正常）→ 只有被截断才加 `note`。
 2. 任务卡状态行被手改成 `状态：…`（无 `**`）时 `updateTaskStatus` 失败；且 `createRetro` 先写卡/账再改状态 → 失败留脏账、重试被拒 → 状态行两种写法都认；`createRetro` 失败零变更（先算后写）。
 3. `parseHeuristics` 用 `split('|')` 不认 `\|` 转义 → 规则含 `A | B` 错列；`update` 写反例是覆盖 → 改为按未转义 `|` 切行；反例/备注追加保留旧值（ledger 记"原反例保留"）；`falsify` 继续追加。
-4. `_test.mjs` 复制真实工作台 + 硬编码 T-002 → 复跑必坏 → 改用 `_fixture/` + 动态任务号；连跑两遍同结果。
+4. `_test.mjs` 复制使用者工作台 + 硬编码 T-002 → 复跑必坏 → 改用 `_fixture/` + 动态任务号；连跑两遍同结果。
 5. `eff_digest` 的 `period` 只是标签（`1999` 也算今天任务）→ `counts` 明标"累计"；新增 `newInPeriod`（按周期内文件日期）+ `periodRange`；识别不出日期则 `null` 并在周报注明。
 
 结果：`_test.mjs` **127 passed / 0 failed**；`_validate.mjs` **37 passed**；原生 DSH 热重载后复验：`eff_find query=H-11`（7 命中，无 note）+ `eff_find query=任务 limit=2`（19 命中，带 note）都正常，原 400 不再出现。
@@ -96,7 +101,7 @@ node _validate.mjs    # 40 passed, 0 failed（元数据/连接点/根目录文�
 2. **测试日期依赖**：`DAY` 原取 fixture 旧卡（20261224），跨天跑必挂（C5/C12）；改为按「今天」动态取 `DAY`/`DAY_ISO`、任务起号按当天已有编号算、周期参数动态传、测试开头 `delete process.env.EFF_WORKBENCH`；E7 时间戳断言放宽为时区偏移。
 3. **`eff_digest` 周期筛选**：「这周真事」默认只列本周期有改动的任务（识别不出周期就不列）；「任务新增」按 **ledger 的 `task_created`** 计（改 mtime 不算新增）；周报文本注明口径。
 
-结果：`_test.mjs` **138 passed / 0 failed**（本地×2、TZ=UTC→12-25、TZ=LA→12-23 都过）；`_validate.mjs` 37；`_fixture` 未动、真实工作台未动。
+结果：`_test.mjs` **138 passed / 0 failed**（本地×2、TZ=UTC→12-25、TZ=LA→12-23 都过）；`_validate.mjs` 37；`_fixture` 未动、使用者工作台未动。
 
 **v1.1.1（独立评审 18:51 对 v1.1.0 的独立复验 5 项，18:58 修）**：
 
@@ -104,26 +109,39 @@ node _validate.mjs    # 40 passed, 0 failed（元数据/连接点/根目录文�
 2. **状态字段（高）**：标题「部署｜状态：异常」/「部署 | 状态：异常」仍被误读 → 读/写共用：只认**元数据行**（`- `/`* ` 开头或行首独立 `状态：…`），不认 `#` 标题与正文里的「…｜状态：」；`│`/`｜`/`|` 分隔符都认；值取本行、去 `\r`；写前读回校验（值≠目标 → 报错且不写盘）。
 3. **checkpoint**：`logEvent` 接受 `action|outcome|checkpoint`。
 4. **预期解析/替换**：新增 `parseExpectation()`（状态只读元数据行；判定只在「## 结果验证…」节内、行首 `- **判定**：` 才算，正文示例不算）；`verifyExpectation` 重写：CRLF 可核验并写回 LF、结果节整节按行拼接替换（`$&`/`$'` 字面不展开）、重复结果节/已核验/写后校验不过 → 报错且零变更；`overview` 用同一解析器统计。
-5. **`_test_v11.mjs` J4**：不再假定真实工作台无 `observations/expectations` → 改前后快照对比。
+5. **`_test_v11.mjs` J4**：不再假定使用者工作台无 `observations/expectations` → 改前后快照对比。
 
-结果：`_test.mjs` **138/138**、`_test_v11.mjs` **80/80**、`_test_v111.mjs` **87/87**、`_validate.mjs` **40/40**；`_fixture` 未动、真实工作台未动（observations 2 / expectations 1 / ledger 37）。独立评审建议先不要开 v1.2——先保记录不丢、事实不误判、验证不被伪造/覆盖。
+结果：`_test.mjs` **138/138**、`_test_v11.mjs` **80/80**、`_test_v111.mjs` **87/87**、`_validate.mjs` **40/40**；`_fixture` 未动、使用者工作台未动（observations 2 / expectations 1 / ledger 37）。独立评审建议先不要开 v1.2——先保记录不丢、事实不误判、验证不被伪造/覆盖。
 
 **v1.1.2（独立评审 19:05 对 v1.1.1 的第四轮复验 2 项，19:09 修）**：
 
-1. **目录解析（高；误写根因）**：`resolveWorkbench` 原逐个 `existsSync` 回退——显式 `config.workbench` 或 `EFF_WORKBENCH` 指不存在目录时静默回退真实工作台（18:53 曾因此误建 T-006/E-02）→ 改为选定**唯一来源**：`EFF_WORKBENCH`（非空白）> `config.workbench` > 默认 `~/Downloads/工作台`；显式来源无效（不存在/不是目录）**直接报错、不回退**；只有未指定才走默认；默认缺失也报错。`_test_v111`/`_test_v112` 清 env 覆盖并断言解析到 tmp；默认目录用模拟 `USERPROFILE`/`HOME` 测（不碰真实）。
+1. **目录解析（高；误写根因）**：`resolveWorkbench` 原逐个 `existsSync` 回退——显式 `config.workbench` 或 `EFF_WORKBENCH` 指不存在目录时静默回退使用者工作台（18:53 曾因此误建 T-006/E-02）→ 改为选定**唯一来源**：`EFF_WORKBENCH`（非空白）> `config.workbench` > 默认 `~/Downloads/工作台`；显式来源无效（不存在/不是目录）**直接报错、不回退**；只有未指定才走默认；默认缺失也报错。`_test_v111`/`_test_v112` 清 env 覆盖并断言解析到 tmp；默认目录用模拟 `USERPROFILE`/`HOME` 测（不碰真实）。
 2. **预期卡结构统一（高）**：`eff_expect` 入库前拒正文独占一行的 `## 结果验证` / `- **判定**：…`（`action/expect/check/baseline` 都查；行内提到允许）；`parseExpectation` 加 `state`：`verified`（唯一结果节、唯一判定、状态行=`已核验（verdict）`）/ `pending`（待验证且无判定）/ `malformed`（>1 结果节或 >1 判定）/ `inconsistent`（状态≠判定、已核验无判定等）；`overview.v11` 用同一状态：只计 `verified`/`pending`，其余单列 **`invalidExpectations` + `invalidExamples`（≤5，不计成功、不计待验）**；`verify` 只接受 `pending` 态，写后校验 `state==='verified'` 且判定一致。
 
-结果：`_test.mjs` **138/138**、`_test_v11.mjs` **80/80**、`_test_v111.mjs` **93/93**、`_test_v112.mjs` **46/46**、`_validate.mjs` **40/40**；`_fixture` 未动、真实工作台未动（observations 2 / expectations 1 / ledger 37）。独立评审建议：修完这两项就进入**真实任务试运行**（验证用了之后是否少重复犯错/少返工/省 token/把经验带入下一次行动）。
+结果：`_test.mjs` **138/138**、`_test_v11.mjs` **80/80**、`_test_v111.mjs` **93/93**、`_test_v112.mjs` **46/46**、`_validate.mjs` **40/40**；`_fixture` 未动、使用者工作台未动（observations 2 / expectations 1 / ledger 37）。独立评审建议：修完这两项就进入**真实任务试运行**（验证用了之后是否少重复犯错/少返工/省 token/把经验带入下一次行动）。
+
+**v1.2（最小，用户 20:00「先聊天，不开工。先做最基本的 1.2，其他复杂的东西暂时不要动」→「好」，20:20 落地）**：
+
+用户把 GPT 路线图 v1.2（长期经验记忆/信念修订/跨会话学习）缩到「最基本」——只做三件，**不动复杂东西**：
+
+1. **`eff_recall`（经验召回）**：`{query? 或 taskId?, limit?}` → 在 规则 H（rule/source/counterexample）/ 案例 C（标题+一句话+坑+结果）/ 观察 O（看到了什么）/ 预期 E（动作+预期+实际）里找相关经验。词法=中文 2-gram + 拉丁词（去停用词）；按 **命中词数降序 → 同任务优先 → 新的优先**；limit 默认 5、上限 10；命中给 `kind/id/title/why/file/sameTask/score`；只读、不写账本、不改文件（C22–C24 断言）。
+2. **`eff_task` 自动附 `recall`**：建卡后按「标题+目标」自动给 **top3** 相关经验（只提示、不强制读；note 说明）；返回新增 `recall` 字段（旧字段全在）。
+3. **`eff` 总览加 `resume`（上次做到哪）**：进行中任务（≤3 个）的 `id/title/status/next` + 最近周报；旧 `counts` 形状/数值不变（兼容）。
+
+**故意不做**（用户：其他复杂的东西暂时不要动）：信念层（`beliefs.md`/`eff_believe`/`eff_beliefs`/证据→suspects/修订史/置信）、度量 `v11`/`v12`、`eff_digest` 改、`eff_find` scope 扩、跨进程测试、`publish/dsh-eff` 发版与 GitHub 推送（等用户定）。**无新固定规则**（2-gram 匹配/排序/停用词表属检索实现，不涉行为门禁）。
+
+测试：新增 `_test_v12.mjs` **80/80**；`_test.mjs` **138/138**、`_test_v11.mjs` **80/80**、`_test_v111.mjs` **93/93**（D 段基线原写死使用者工作台 confirmed=1，使用者工作台随后增长到 2 → 改动态基线 baseConfirmed/basePending/baseExp，非放宽断言）、`_test_v112.mjs` **46/46**、`_validate.mjs` **41/41**；合计 **478**。`_fixture` 未动、使用者工作台未动（测试只用临时副本）。
 
 ## 六、已知边界 / 未做
 
+- **v1.2（最小）边界**：`eff_recall` 是词法 2-gram 检索（无向量/无 LLM 判重），近义/换说法可能召回不到；`eff_task` 的 top3 只是"可能相关"、不是必读；`resume.open` 只列 ≤3 个进行中任务；`resume.lastDigest` 只按 `meta/` 里 `第N次` 文件名取最新；信念层/指标/跨进程（新进程）召回验证**未做**；`publish/dsh-eff` 仍是 v1.1.2 内容（未同步 v1.2）。
 - **v1.1.2 边界**：`overview.v11.invalidExpectations/invalidExamples` 是新增键（旧字段不变）；坏卡只能手修（可参考 `moved` 提示或看文件），工具不自动改；`invalidExamples` 只列前 5 个文件名。旧的"坏卡"在 v1.1.2 之前写入的可能保留，须手修才算数。
-- **v1.1 新增边界**：`eff_observe` 只记"人（或 AI）自己写下的观察"，不自动读环境/日志/聊天记录（不偷听）；事实 vs 假设靠调用者如实填 `kind`，工具只能校验"假设/推断必带 howKnow"，不能替人判断真假；`eff_verify` 的 `confirmed` 也只是"记下的人认为与预期一致"，不是客观证明——证据要自己写进 `actual/evidence`。v1.1 只在 `_fixture` 与真实工作台试跑各验证一次，无独立评审独立复核。
+- **v1.1 新增边界**：`eff_observe` 只记"人（或 AI）自己写下的观察"，不自动读环境/日志/聊天记录（不偷听）；事实 vs 假设靠调用者如实填 `kind`，工具只能校验"假设/推断必带 howKnow"，不能替人判断真假；`eff_verify` 的 `confirmed` 也只是"记下的人认为与预期一致"，不是客观证明——证据要自己写进 `actual/evidence`。v1.1 只在 `_fixture` 与使用者工作台试跑各验证一次，无独立评审独立复核。
 - `eff_team`、跨会话/多 AI 协作台账、自动从会话提取——**未做**（二期；设计稿 §9 提过 `eff_team`，等设计）。
 - 工作台是 md 文件（人可直接看/手改）；工具负责格式与追加，不做数据库/并发锁（单人单机用；并发写同一文件不做保护）。
 - `eff_find` 是逐行子串搜索（不建索引），工作台大起来后慢——量级到几百文件时再说。
 - 只在本机 DSH 0.3.0-rc.4 验证；不要拿到别的环境当"已测"。
-- 版本 1.1.2（2026-12-24；1.0.0 首发 → 1.0.1 独立评审第二轮 5 项 → 1.0.2 独立评审第三轮 3 项 → 1.1.0 用户路线图 v1.1：环境观察/事实与假设/行动预期/结果验证 → 1.1.1 独立评审第四轮 5 项：编号/标题/checkpoint/预期解析/写后校验 → 1.1.2 独立评审第五轮 2 项：目录解析严格化/预期结构统一校验）。
+- 版本 1.2.0（2026-12-24；1.0.0 首发 → 1.0.1 独立评审第二轮 5 项 → 1.0.2 独立评审第三轮 3 项 → 1.1.0 用户路线图 v1.1：环境观察/事实与假设/行动预期/结果验证 → 1.1.1 独立评审第四轮 5 项 → 1.1.2 独立评审第五轮 2 项：目录解析严格化/预期结构统一校验 → **1.2.0 最小**：eff_recall 经验召回 + eff_task 自动 top3 + resume）。
 
 ## 七、公开仓库 / 相关
 

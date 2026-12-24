@@ -188,9 +188,14 @@ async function main() {
   {
     const wb = makeWb('D')
     const call = mkTools(wb)
+    // 基线取基线 _fixture「此刻」的统计（工作台会随真实任务增长；不写死数字）
+    const ovBase = await call('eff')
+    const baseConfirmed = ovBase.v11.verified.confirmed
+    const basePending = ovBase.v11.pendingExpectations
+    const baseExp = ovBase.v11.expectations
     const t = await call('eff_task', { title: 'D', goal: '预期健壮性' })
     const ov0 = await call('eff')
-    eq(ov0.v11.verified.confirmed, 0, 'D0 基线 _fixture 无既有 confirmed=0')
+    eq(ov0.v11.verified.confirmed, baseConfirmed, `D0 副本继承基线 _fixture既有 confirmed=${baseConfirmed}`)
 
     // D1 正文里的示例判定不算数
     const e1 = await call('eff_expect', { taskId: t.id, action: 'a1', expect: 'x1', check: 'y1' })
@@ -198,8 +203,8 @@ async function main() {
     tx += '\n## 备注示例\n\n示例: - **判定**：confirmed（只是举例，不是结果）\n'
     wr(wb, `expectations/${e1.id}.md`, tx)
     let ov = await call('eff')
-    eq(ov.v11.verified.confirmed, 0, 'D1 正文示例「- **判定**：confirmed」不计入 confirmed')
-    eq(ov.v11.pendingExpectations, 1, 'D2 该预期仍算待验证（pending=1）')
+    eq(ov.v11.verified.confirmed, baseConfirmed, 'D1 正文示例「- **判定**：confirmed」不计入 confirmed')
+    eq(ov.v11.pendingExpectations, basePending + 1, `D2 该预期仍算待验证（pending=${basePending + 1}）`)
     // D3 actual 含 $& / $' / $` 字面（replace 展开坑）
     const weird = "结果里含 $& 与 $' 与 $` 字面，不能被展开"
     const v1 = await call('eff_verify', { id: e1.id, verdict: 'confirmed', actual: weird, evidence: 'ev1' })
@@ -210,8 +215,8 @@ async function main() {
     eq((tx.match(/^## 结果验证/gm) || []).length, 1, 'D6 结果节只有 1 个')
     ok(!tx.includes('（还没验；干完用 eff_verify 补）'), 'D7 占位说明被替换掉')
     ov = await call('eff')
-    eq(ov.v11.verified.confirmed, 1, 'D8 confirmed=1（本次 1）')
-    eq(ov.v11.pendingExpectations, 0, 'D9 pending=0')
+    eq(ov.v11.verified.confirmed, baseConfirmed + 1, `D8 confirmed=${baseConfirmed + 1}（原 ${baseConfirmed} + 本次 1）`)
+    eq(ov.v11.pendingExpectations, basePending, `D9 pending=${basePending}`)
     // D10 重复核验被拒 + 文件不动
     const h1 = hashOf(expPath(wb, e1.id))
     await throws(() => call('eff_verify', { id: e1.id, verdict: 'refuted', actual: '再改' }), /不重复核验|不是「待验证」/, 'D10 重复核验被拒')
@@ -255,14 +260,14 @@ async function main() {
     ok(rd(wb, `expectations/${e6.id}.md`).includes('状态：已核验（unknown）'), 'D25 独立行状态写成 已核验（unknown）')
     // D26 汇总
     ov = await call('eff')
-    eq(ov.v11.verified.confirmed, 2, 'D26 confirmed=2（e1 + e3）')
+    eq(ov.v11.verified.confirmed, baseConfirmed + 2, `D26 confirmed=${baseConfirmed + 2}（原 ${baseConfirmed} + e1 + e3）`)
     eq(ov.v11.verified.partial, 1, 'D27 partial=1（e4）')
     eq(ov.v11.verified.refuted, 1, 'D28 refuted=1（e5；e2 重复结果节=坏卡，不再计入 refuted）')
     eq(ov.v11.verified.unknown, 1, 'D29 unknown=1（e6）')
-    eq(ov.v11.pendingExpectations, 0, 'D30 pending=0（e2 重复结果节算坏卡，不算待验）')
+    eq(ov.v11.pendingExpectations, basePending, `D30 pending=${basePending}（e2 重复结果节算坏卡，不算待验）`)
     eq(ov.v11.invalidExpectations, 1, 'D30b invalidExpectations=1（e2）')
     ok(ov.v11.invalidExamples.includes(`${e2.id}.md`), 'D30c invalidExamples 列出 e2 文件名')
-    eq(ov.v11.expectations, 6, 'D31 expectations=6（e1..e6）')
+    eq(ov.v11.expectations, baseExp + 6, `D31 expectations=${baseExp + 6}（原 ${baseExp} + e1..e6）`)
     // D32 非法 scope 报错（v1.1 修过；这里压一遍）
     await throws(() => call('eff_find', { scope: 'bogus' }), /scope 只能是/, 'D32 非法 scope 报错')
     // D33 verify 未知 id / bad verdict / 空 actual

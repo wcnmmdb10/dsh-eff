@@ -88,7 +88,7 @@ const fixtureBefore = origFiles.map((f) => `${path.relative(SRC, path.join(WB, p
 async function main() {
   /* ---------- A. 注册 ---------- */
   const names = Object.keys(tools).sort()
-  eq(names, ['eff', 'eff_brief', 'eff_case', 'eff_digest', 'eff_expect', 'eff_find', 'eff_heuristic', 'eff_log', 'eff_observe', 'eff_retro', 'eff_task', 'eff_verify'], 'A1 12 个工具都注册')
+  eq(names, ['eff', 'eff_brief', 'eff_case', 'eff_digest', 'eff_expect', 'eff_find', 'eff_heuristic', 'eff_log', 'eff_observe', 'eff_recall', 'eff_retro', 'eff_task', 'eff_verify'], 'A1 13 个工具都注册（v1.2 加 eff_recall）')
   ok(names.every((n) => tools[n].parameters?.type === 'object' && typeof tools[n].execute === 'function'), 'A2 每个工具都有 object schema + execute')
   eq(tools.eff.parameters.properties, {}, 'A3 eff 无参')
   ok(tools.eff_task.parameters.required.includes('title') && tools.eff_task.parameters.required.includes('goal'), 'A4 eff_task 必填 title+goal')

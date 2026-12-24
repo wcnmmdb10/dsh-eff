@@ -1,5 +1,20 @@
 # CHANGELOG · dsh-eff
 
+## v1.2.0（2026-12-24 20:20）——最小 1.2：经验召回 + 自动 top3 + resume
+
+用户 20:00「先聊天，不开工。先做最基本的 1.2，其他复杂的东西暂时不要动」→「好」：只做三件、不动复杂东西。
+
+1. **`eff_recall`（经验召回，只读）**：`{query? 或 taskId?, limit?}`；在 规则 H / 案例 C / 观察 O / 预期 E 中按中文 2-gram + 拉丁词（停用词去掉）匹配；排序 = 命中词数降序 → 同任务优先 → id 大（新）优先；limit 默认 5、上限 10；返回 `query/source/taskId/limit/total/hits[{kind,id,title,why,file,sameTask,score}]/note`（被截断才有 note；空命中/单字 query 给说明）；**不写账本、不改任何文件**。
+2. **`eff_task` 自动附 `recall`**：建卡后按「标题+目标」给 top3 相关经验（只提示）；返回新增 `recall:{hits,total,note}` 字段，旧字段不变（`note` 仍提示六条件等）。
+3. **`eff` 总览加 `resume`**：`{open:[{id,title,status,next}]（≤3 个进行中）, lastDigest, note}`——"上次做到哪"；旧 `counts` 形状/数值不变；`tools` 加 `eff_recall`；`flow` 提 `eff_recall`。
+4. 注册 **13 个工具**；`_test.mjs`/`_test_v11.mjs` A1 名单 → 13；`_validate.mjs` → 1.2.0 / 13 工具 / 41 项；`package.json` 1.2.0。
+5. **未做（用户：暂时不要动）**：信念层（`beliefs.md`/`eff_believe`/`eff_beliefs`/suspects/修订史/置信）、度量 `v11`/`v12`、`eff_digest` 改动、`eff_find` scope 扩展、跨进程（新 Node 进程）召回测试、`publish/dsh-eff` 同步与 GitHub push。
+6. **测试修复（非功能）**：`_test_v111.mjs` D 段原写死「真实工作台 confirmed=1」，真实工作台随后增长到 2 → 改为动态基线 `baseConfirmed/basePending/baseExp`（`_test_v111` 93/93）；`package.json` 曾被 PS5 写出 BOM → 去 BOM。
+
+测试：`_test_v12.mjs` **80/80**（新）；`_test.mjs` **138/138**、`_test_v11.mjs` **80/80**、`_test_v111.mjs` **93/93**、`_test_v112.mjs` **46/46**、`_validate.mjs` **41/41**；合计 **478**。`_fixture` 未动；真实工作台未动（测试只用临时副本）。
+
+边界：词法召回（近义/换说法可能漏）；top3 只是"可能相关"；resume 只列 ≤3 个进行中任务、最近周报只看 `meta/` 文件名；未做任何新固定安全规则；`publish/dsh-eff` 仍是 v1.1.2（未同步）。
+
 ## v1.1.2（2026-12-24 19:09）——独立评审 19:05 第四轮复验 2 项修复
 
 独立评审对 v1.1.1 独立复验：138+80+87+40=345 全过、隔离 DSH 原生管线 221 调用、101 O+101 E 条条读回、99/100/101 核验、checkpoint/标题/CRLF/`$` 字面/重复核验拒绝均过；真实工作台 5 任务/O-01/O-02/E-01/37 行有效 JSON、无 T-006/E-02 及账。但整版暂缓，提 2 项：
