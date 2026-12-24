@@ -4,7 +4,7 @@
  * 依据：CHANGELOG.md（设计/取舍记录）（§5 对象与数据模型、§6 五步流程、§7 边界、§9 插件化）。
  * 数据：工作台/（tasks / briefs / retros / cases / heuristics.md / meta / ledger.jsonl）。
  *
- * 工具（15）：eff（总览）、eff_task、eff_brief、eff_observe、eff_expect、eff_verify、eff_believe、eff_beliefs、eff_log、eff_retro、eff_case、eff_heuristic、eff_digest、eff_recall、eff_find。
+ * 工具（17，v1.3 加 eff_team / eff_time）：eff（总览）、eff_task、eff_brief、eff_observe、eff_expect、eff_verify、eff_believe、eff_beliefs、eff_log、eff_retro、eff_case、eff_heuristic、eff_digest、eff_recall、eff_find。
  * v1.2：长期经验记忆（eff_recall 打分召回 + eff_task 自动 top3 + 显式召回记账）+ 信念修订（beliefs.md + eff_believe / eff_beliefs，旧版留账）+ 证据→suspects（eff_verify refuted/partial 列出可能受影响的 B/C/H）+ 度量（overview.v12 / digest 经验与信念）+ 跨会话（纯文件、无进程内状态）。
  * 边界：只动工作台目录；只追加/新建卡片与 ledger；不删东西、不改配置/权限、不自动升级、不编经历。
  */
@@ -460,6 +460,62 @@ export function apply(ctx, config = {}) {
       isConcurrencySafe: () => true,
       async execute(args) {
         return S.listBeliefs(wb(), args || {})
+      },
+    }),
+  )
+
+  ctx.effect(() =>
+    ctx.tools.register({
+      name: 'eff_team',
+      host: 'independent',
+      description:
+        '协作台账（v1.3，多 AI 并行时用）：{op: list|set|handoff|done}。list（只读）=成员/状态/卡点；set{member|session, doing|taskId?, status?, blocked?, next?}=建/更新成员行（状态：进行中/等回执/卡住/空闲/完成）；handoff{from, to, content, taskId?}=交接给某人（对方行→等回执+卡点=等 from：…）；done{member|session}=标完成。只写工作摘要（不写私聊/凭据）；不替代跨会话桥接/全局看板。',
+      parameters: obj(
+        {
+          op: { ...STR, enum: ['list', 'set', 'handoff', 'done'], description: 'list（默认只读）| set | handoff | done' },
+          member: { ...STR, description: '成员名（如 主 AI/同事/同事/同事/独立评审/用户）' },
+          who: { ...STR, description: 'member 的别名' },
+          session: { ...STR, description: 'DSH 会话 id（可省；有会话 id 时可用来定位行）' },
+          doing: { ...STR, description: '现在做什么（taskId 或一句话）' },
+          taskId: { ...STR, description: '关联任务（set 时可省；handoff 时记到账本）' },
+          status: { ...STR, enum: ['进行中', '等回执', '卡住', '空闲', '完成'], description: '状态（set 时用）' },
+          blocked: { ...STR, description: '卡点/等谁（set 时用）' },
+          next: { ...STR, description: '下一步/交接（set/handoff 时用）' },
+          from: { ...STR, description: 'handoff：从谁' },
+          to: { ...STR, description: 'handoff：交给谁（要已在台账里）' },
+          content: { ...STR, description: 'handoff：交接什么（一句话）' },
+        },
+        ['op'],
+      ),
+      output: out,
+      isConcurrencySafe: () => false,
+      async execute(args) {
+        const a = args || {}
+        const op = String(a.op ?? 'list').trim()
+        if (op === 'list') return S.teamList(wb())
+        return S.teamOp(wb(), a)
+      },
+    }),
+  )
+
+  ctx.effect(() =>
+    ctx.tools.register({
+      name: 'eff_time',
+      host: 'independent',
+      description:
+        '耗时粗算（v1.3，只读）：{period?, taskId?, limit?} → 每个任务：等待分钟（建立→首个 action/outcome/checkpoint）、首末分钟（建立→最后事件，含挂机/并行/跨天）、action/outcome/复盘数、返工代理（outcome>1 或复盘>1 或 action≥4）；附 md 表与合计。从 ledger 时间戳算，不自动计时、不读系统空闲、不写账。',
+      parameters: obj(
+        {
+          period: { ...STR, description: '周期：如 2026-12-24 或 2026-12-24 ～ 2026-12-25；不给=全部事件' },
+          taskId: { ...STR, description: '只看某个任务（如 T-20261224-006）' },
+          limit: { type: 'integer', minimum: 1, maximum: 30, description: '最多列几个任务（默认 20）' },
+        },
+        [],
+      ),
+      output: out,
+      isConcurrencySafe: () => true,
+      async execute(args) {
+        return S.timeReport(wb(), args || {})
       },
     }),
   )

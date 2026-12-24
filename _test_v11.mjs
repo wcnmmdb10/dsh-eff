@@ -72,7 +72,7 @@ const realExpBefore = realSnap('expectations')
 async function main() {
   /* ---------- A. 注册 ---------- */
   const names = Object.keys(tools).sort()
-  eq(names, ['eff', 'eff_beliefs', 'eff_believe', 'eff_brief', 'eff_case', 'eff_digest', 'eff_expect', 'eff_find', 'eff_heuristic', 'eff_log', 'eff_observe', 'eff_recall', 'eff_retro', 'eff_task', 'eff_verify'], 'A1 15 个工具都注册（v1.2 加 eff_believe / eff_beliefs）')
+  eq(names, ['eff', 'eff_beliefs', 'eff_believe', 'eff_brief', 'eff_case', 'eff_digest', 'eff_expect', 'eff_find', 'eff_heuristic', 'eff_log', 'eff_observe', 'eff_recall', 'eff_retro', 'eff_task', 'eff_team', 'eff_time', 'eff_verify'], 'A1 15 个工具都注册（v1.2 加 eff_believe / eff_beliefs）')
   ok(tools.eff_observe.parameters.required.includes('kind') && tools.eff_observe.parameters.required.includes('what'), 'A2 eff_observe 必填 kind+what')
   ok(['taskId', 'action', 'expect', 'check'].every((k) => tools.eff_expect.parameters.required.includes(k)), 'A3 eff_expect 必填 taskId+action+expect+check')
   ok(['id', 'actual', 'verdict'].every((k) => tools.eff_verify.parameters.required.includes(k)), 'A4 eff_verify 必填 id+actual+verdict')

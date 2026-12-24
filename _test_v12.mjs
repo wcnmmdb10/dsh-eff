@@ -94,7 +94,7 @@ const goodKinds = ['heuristic', 'case', 'belief', 'observation', 'expectation']
 async function main() {
   /* ---------- A. 注册 ---------- */
   const names = Object.keys(tools).sort()
-  eq(names, ['eff', 'eff_beliefs', 'eff_believe', 'eff_brief', 'eff_case', 'eff_digest', 'eff_expect', 'eff_find', 'eff_heuristic', 'eff_log', 'eff_observe', 'eff_recall', 'eff_retro', 'eff_task', 'eff_verify'], 'A1 15 个工具都注册（v1.2 加 eff_believe / eff_beliefs）')
+  eq(names, ['eff', 'eff_beliefs', 'eff_believe', 'eff_brief', 'eff_case', 'eff_digest', 'eff_expect', 'eff_find', 'eff_heuristic', 'eff_log', 'eff_observe', 'eff_recall', 'eff_retro', 'eff_task', 'eff_team', 'eff_time', 'eff_verify'], 'A1 15 个工具都注册（v1.2 加 eff_believe / eff_beliefs）')
   ok(names.every((n) => tools[n].parameters?.type === 'object' && typeof tools[n].execute === 'function'), 'A2 每个工具都有 object schema + execute')
   const rp = tools.eff_recall.parameters
   eq(Object.keys(rp.properties).sort(), ['limit', 'query', 'taskId'], 'A3 eff_recall 参数 query/taskId/limit')
