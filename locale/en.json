@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Workbench (eff)",
+    "description": "Efficiency tool v0.2: the local markdown workbench loop (task / brief / retro / case cards, heuristics, ledger, digest) as a DSH plugin with 9 eff_* tools. Touches only 工作台/; no deletions, no invented history, no auto-upgrades."
+  }
+}

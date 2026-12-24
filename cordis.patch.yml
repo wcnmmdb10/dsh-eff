@@ -1,0 +1,8 @@
+# ===== dsh-eff（效率工具）DSH 插件 bundle：工作台工具行 =====
+# 12 个工具：eff（总览）、eff_task、eff_brief、eff_observe、eff_expect、eff_verify、eff_log、eff_retro、eff_case、eff_heuristic、eff_digest、eff_find。
+# 工作台目录解析：环境变量 EFF_WORKBENCH > 本文件 config.workbench > 默认 ~/dsh-eff/workbench；显式指定无效会直接报错，不会回退。
+# 安装/回滚见 README「安装」；只动工作台目录，不删东西、不自动升级、不自动改配置。
+- insert:
+    - id: eff
+      name: '@local/dsh-eff'
+      config: {}
