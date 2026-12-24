@@ -18,7 +18,7 @@ function ok(cond, msg) {
 
 const pkg = JSON.parse(fs.readFileSync(path.join(HERE, 'package.json'), 'utf8'))
 ok(pkg.name === '@local/dsh-eff', 'package.name')
-ok(pkg.version === '1.3.1', 'package.version')
+ok(pkg.version === '1.4.0', 'package.version')
 ok(pkg.type === 'module', 'package.type=module')
 ok(pkg.dsh?.bundle?.patch === './cordis.patch.yml', 'dsh.bundle.patch')
 ok(fs.existsSync(path.join(HERE, 'index.js')), 'index.js 存在')

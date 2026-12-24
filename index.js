@@ -166,7 +166,8 @@ export function apply(ctx, config = {}) {
       name: 'eff_retro',
       host: 'independent',
       description:
-        '收尾写复盘卡（工作台/retros/<任务号>-复盘卡.md）+ ledger retro_done：预期vs实际→差异/归因→下次改什么（I/II/III）→反例/张力（必填，没有就写"没有"并说明）→证据→下次检查点。可带 status 把任务卡状态改成 完成/中止 等。',
+        '收尾写复盘卡（工作台/retros/<任务号>-复盘卡.md）+ ledger retro_done：预期vs实际→差异/归因→下次改什么（I/II/III）→反例/张力（必填）→证据→下次检查点。可带 status 改任务状态；可选 cited/how 记引用对账；返回 repeatCandidates（复犯候选：gap/cause 与已有 H/B/C 相近）。',
+
       parameters: obj(
         {
           taskId: { ...STR, description: '任务号 T-YYYYMMDD-NNN' },
@@ -181,6 +182,9 @@ export function apply(ctx, config = {}) {
           evidence: { ...STR, description: '证据：路径/文件/数字/测试结果' },
           nextCheck: { ...STR, description: '下次什么情况下该想起这条' },
           newStuff: { ...STR, description: '新 case/heuristic：如 C-002、H-11（无则写无）' },
+          cited: { type: 'array', items: { type: 'string' }, description: '可选：本次实际用到的经验 id（H-NN / C-NNN / B-NN）；给了就要 how' },
+          how: { ...STR, description: '可选：怎么用的（一句话；给了 cited 必填）' },
+
           status: { ...STR, enum: S.TASK_STATUS, description: '可选：同时把任务卡状态改成 完成/中止/待验收' },
           level: { ...STR, description: '可选：ledger level 标注（默认 I/II）' },
         },
@@ -350,13 +354,17 @@ export function apply(ctx, config = {}) {
       name: 'eff_verify',
       host: 'independent',
       description:
-        '行动后验证结果（v1.1）：{id, actual, verdict: confirmed|partial|refuted|unknown, evidence?, note?} → 写回对应的 E 卡（不重复核验）。只认证据，不硬圆：confirmed=一致 / partial=部分一致 / refuted=不一致 / unknown=没验出来。与预期不一致时回头用 eff_observe 记事实/新假设。',
+        '行动后验证结果（v1.1；v1.4 加引用对账）：{id, actual, verdict: confirmed|partial|refuted|unknown, evidence?, note?, cited?, how?} → 写回 E 卡（不重复核验）。cited=本次实际用到的经验 id（H/C/B），给了就要 how=怎么用的（记入 ledger）；判定与预期不一致就回头看假设，不硬圆。',
+
       parameters: obj(
         {
           id: { ...STR, description: '预期编号 E-YYYYMMDD-NN（eff_expect 返回的 id，必填）' },
           actual: { ...STR, description: '实际发生了什么（别只写「成了」，必填）' },
           verdict: { ...STR, enum: S.VERDICTS, description: 'confirmed|partial|refuted|unknown（必填）' },
           evidence: { ...STR, description: '证据：路径/输出/数字/链接' },
+          cited: { type: 'array', items: { type: 'string' }, description: '可选：本次实际用到的经验 id（H-NN / C-NNN / B-NN）；给了就要 how' },
+          how: { ...STR, description: '可选：怎么用的（一句话；给了 cited 必填）' },
+
           note: { ...STR, description: '备注/偏差原因' },
         },
         ['id', 'actual', 'verdict'],
@@ -469,10 +477,12 @@ export function apply(ctx, config = {}) {
       name: 'eff_team',
       host: 'independent',
       description:
-        '协作台账（v1.3，多 AI 并行时用）：{op: list|set|handoff|done}。list（只读）=成员/状态/卡点；set{member|session, doing|taskId?, status?, blocked?, next?}=建/更新成员行（状态：进行中/等回执/卡住/空闲/完成）；handoff{from, to, content, taskId?}=交接给某人（对方行→等回执+卡点=等 from：…）；done{member|session}=标完成。只写工作摘要（不写私聊/凭据）；不替代跨会话桥接/全局看板。',
+        '协作台账（v1.3；v1.4 加锁与对账）：{op: list|set|handoff|done|check}。list（只读）=成员/状态/卡点；set{member|session, doing|taskId?, status?, blocked?, next?}=建/更新成员行；handoff{from, to, content, taskId?}=交接；done{member|session}=标完成；check（只读）=与 .dsh-team/board.json、桥接白名单对账。写操作有本机文件锁；只写工作摘要（不写私聊/凭据）；不替代桥接/看板。',
+
       parameters: obj(
         {
-          op: { ...STR, enum: ['list', 'set', 'handoff', 'done'], description: 'list（默认只读）| set | handoff | done' },
+          op: { ...STR, enum: ['list', 'set', 'handoff', 'done', 'check'], description: 'list（只读）| set | handoff | done | check（只读对账）' },
+
           member: { ...STR, description: '成员名（如 主 AI/同事/同事/同事/独立评审/用户）' },
           who: { ...STR, description: 'member 的别名' },
           session: { ...STR, description: 'DSH 会话 id（可省；有会话 id 时可用来定位行）' },
@@ -493,6 +503,7 @@ export function apply(ctx, config = {}) {
         const a = args || {}
         const op = String(a.op ?? 'list').trim()
         if (op === 'list') return S.teamList(wb())
+        if (op === 'check') return S.teamCheck(wb(), a)
         return S.teamOp(wb(), a)
       },
     }),

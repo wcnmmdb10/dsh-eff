@@ -1,5 +1,19 @@
 # CHANGELOG · dsh-eff
 
+## v1.4.0（2026-12-25 01:07）——引用对账(cited/how) + 复犯候选 + 别名召回 + team 锁/check + 周报健康趋势
+
+用户 00:5x 拍板三件 + 独立评审 00:38 提案最小落地（只追加、不改既有卡/账格式；不自动改 B/H/C；复犯候选是词面近似提示，不升级为语义）：
+
+1. **引用对账**：`eff_verify` / `eff_retro` 新增可选 `cited: string[]` + `how: string`（cited 时 how 必填）；cited 校验存在（H/C/B/O/E）；账本 `verification` / `retro_done` 透传 cited/how；`eff` 总览 `v14: {cited, injected, beliefReview, zeroCitedHeuristics}`；周报 §7 统计 cited 事件/引用/unique/零引用 H/待复核 B。
+2. **复犯候选**：`repeatCandidates(wb, {gap, cause, taskId})`（中文 2-gram 词面近似）；`eff_retro` 返回 `repeatCandidates`（只读不写）；周报 §7 也列候选；不自动改。
+3. **别名/近义召回**：`eff_recall` 用 `RECALL_ALIAS` 常见组（验证↔对账↔核验、锁↔并发、基线↔fixture、复犯↔重复…）扩展命中；`why` 标 `原名~别名`；`note2` 说明同义词扩展。
+4. **`eff_team` 锁 + 对账**：`team.md` 写加本机锁（`team.md.lock` O_EXCL + 陈旧 >10s 可抢 + 等待 ≤1.5s + 报错释放；并发 set 不丢行）；`eff_team{op:"check"}` 只读对账台账 vs 看板（`.dsh-team/board.json`）/桥白名单（state.json）：issues + info + checked 计数；不改 team/看板/桥。
+5. **周报 §7 健康与趋势**：正文「健康」block（零引用 H 列表、待复核 B、gap 复犯候选、cited/recall/injected 计数、`<!-- counts:{...} -->` 机器注释）；`trend`（与上一份 digest 的 counts 对比：prev / prevFile / delta）；digest 返回 `health`、`trend`。
+6. **修**：`appendLedger` 白名单只收固定字段 → 丢 `cited/how/hits/before/after/reason`（v1.2.3 的 before/after 从未真落账）→ 透传 JSON 可序列化扩展字段（≤4000 字符/字段）；digest trend 的 `curKey` 改字符串比较；`_test_v13` A2 enum 加 `check`。
+7. **测试**：`_test_v14.mjs` **87** 项（A 注册/参数；B verify cited/how；C retro cited/how+复犯；D 别名召回；E overview.v14；F digest §7 健康/trend；G team 锁；H team check；I 不变量）；`_test` 138、`_test_v11` 80、`_test_v111` 93、`_test_v112` 46、`_test_v12` 231、`_test_v13` 75、`_validate` 45 → **合计 750+45**；`_fixture` 未动；使用者工作台 T-010 复验（O-05、E-04（cited H-21/H-22 confirmed）、log、retro（cited + H-24）、digest #13→#14 trend（prev #13，delta cited +2 / retros +1）、eff_team set×5 并发成功 + check 只读）。
+
+未做/边界：**触发层自动注入未做**（`injected` 计数先占位，需 DSH 钩子调研——同事 T-008）；`eff_team check` 只对账本机看板/桥，不做分布式/强一致；复犯候选不做语义/embedding；独立评审复验待额度。
+
 ## v1.3.1（2026-12-25 00:41）——v1.3 收尾：自用试跑 + `session_digest` 默认筛噪 + 文档收口
 
 自用试跑（T-20261225-006，使用者工作台/真实日志）：`eff_team` list 5 行（M-01..M-05；独立评审=卡住·额度紧）；`eff_time` 2026-12-25 8 任务（wait 3 / span 37 / actions 4 / outcomes 2 / retros 3 / rework 0）；`session_digest` 草稿。

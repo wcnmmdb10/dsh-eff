@@ -71,7 +71,7 @@ const base0 = baseHash()
 /* ---------- A. 注册 ---------- */
 const names = Object.keys(tools).sort()
 eq(names, ['eff', 'eff_beliefs', 'eff_believe', 'eff_brief', 'eff_case', 'eff_digest', 'eff_expect', 'eff_find', 'eff_heuristic', 'eff_log', 'eff_observe', 'eff_recall', 'eff_retro', 'eff_task', 'eff_team', 'eff_time', 'eff_verify'], 'A1 注册 17 个工具')
-eq(tools.eff_team.parameters.properties.op.enum, ['list', 'set', 'handoff', 'done'], 'A2 eff_team op enum')
+eq(tools.eff_team.parameters.properties.op.enum, ['list', 'set', 'handoff', 'done', 'check'], 'A2 eff_team op enum（v1.4 加 check）')
 ok(tools.eff_team.parameters.required.includes('op'), 'A3 eff_team 必填 op')
 ok(['period', 'taskId', 'limit'].every((k) => tools.eff_time.parameters.properties[k]), 'A4 eff_time 参数 period/taskId/limit')
 ok(!tools.eff_time.parameters.required, 'A5 eff_time 无必填（全可省）')

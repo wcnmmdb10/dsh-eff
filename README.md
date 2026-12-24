@@ -7,6 +7,7 @@
 > **v1.2（最小，2026-12-24 20:20）**：用户「先做最基本的 1.2，其他复杂的东西暂时不要动」→ 只做三件：`eff_recall` 经验召回、`eff_task` 自动附 **top3** 相关经验（只提示）、`eff` 总览加 `resume`（上次做到哪）；**13 工具**。信念层/度量/跨进程测试/digest 改/publish 发版暂不做；1.3/2.0 未动。
 > **v1.2 完整（1.2.2，2026-12-24 23:45）**：用户 23:28「你先把 1.2 完整跑出来」「做出来」→ 按设计稿把 v1.2 做完：**信念层**（`工作台/beliefs.md` + `eff_believe`/`eff_beliefs` + 修订史/依据引用校验/待复核/上限 40）、**证据→suspects**（`eff_verify` refuted/partial 提示相关 B/C/H，不自动改）、**`eff_digest` 经验与信念**（本周期 B 新增/修订、新 H/C、待复核）、**`eff_recall` 含信念 B**（查询词覆盖率打分 + 状态/同任务小加权；显式召回记 1 行 `recall`；`eff_task` 自动 top3 不记账）、`overview.v12`、`eff_find` 加 scope `beliefs`、跨进程（新 node 进程）召回测试、使用者工作台回填 B-01..B-03 与一次修订。15 工具 / 630 测试。见 §五-补 v1.2.2。
 > **v1.3.0（2026-12-25 00:2x，最小组合）**：用户 00:15「最小组合，顺便搓 1.3 设计稿」→ 按二期利弊分析取最小组合：**`eff_team` 协作台账**（`工作台/team.md`；list/set/handoff/done；只写工作摘要）、**`eff_time` 耗时粗算**（只读；等待/首末/跨天/返工代理；不做图/UI）、**`digest` 协作段**、`overview.v13`、`eff_find` 加 scope `team`、**`tools/session_digest.mjs` 只读会话草稿**（写 `工作台/inbox-sessions/`，不写账本/不进插件）；**17 工具 / 663 测试 + 45 校验**。外部服务/UI/甘特图/自动入账/自动认领仍不做。见 §五-补 v1.3.0。
+> **v1.4.0（2026-12-25 01:07，用户 00:5x 拍板三件）**：独立评审提案最小落地——① **引用对账**：`eff_verify` / `eff_retro` 可选 `cited` + `how`（校验存在性、写账本；`eff` 的 `v14` 与周报 §7 统计 cited / 零引用 H / 待复核 B）；② **复犯候选**：`eff_retro` 与周报 §7 按 gap/cause 词面比已有 H/B/C（只提示，不自动改）；③ **别名/近义召回**：`eff_recall` 同义词组（`why` 标 `原名~别名`）；④ **`eff_team` 本机锁 + `check` 只读对账**（看板/台账/桥）；⑤ **周报 §7 健康与趋势**（与上一份 counts 对比）；⑥ 修 `appendLedger` 白名单吞扩展字段（v1.2.3 的 before/after 此前未真正落账）。**17 工具 / 750+45 测试**；见 `五-补`。
 > **v1.3.1（2026-12-25 00:41，收尾）**：自用试跑 + `session_digest` 默认筛噪（`--all` 全量 / `--exclude` 排除归档旧会话）+ 文档收口；**插件 17 工具 / store / index 未动**（663+45 测试不变）；独立评审 00:38 自动层提案 → 1.4 候选·未做。
 > **v1.2.3（2026-12-25 00:1x）**：独立评审独立验收 1.2.2 六项修复（信念表完整性/写后全表读回+失败回滚、账本存完整 before/after+taskId、精确引用+同任务 B 反查、pickBullet 括号+召回不记原话、digest 新 H 按新增 ID+动态基线、`_fixture` 全合成+jsonl 扫描）——见 §五-补 v1.2.3。
 > **2026-12-25 00:09 边界放开（用户拍板）**：原「不做」的 5 条改为**二期候选·待设计**（当前仍未实现）：`eff_team`（多 AI 协作台账）、从 DSH 会话自动抓记录、时间追踪/甘特图/多用户、外部服务·付费 API；范围与隐私先对质，设计稿见 `文档/项目/效率工具-二期（放开边界）-设计稿-20261225.md`。
@@ -73,6 +74,14 @@
 - **人是主体**：规则是工作现场的经验，不是对人的规定；无效/反例留着（H-13 精神）；"写不出"就写"没印象/没查"。
 - **已放开的边界（用户 2026-12-25 00:09 拍板）**：`eff_team` 协作台账 **已在 v1.3.0 落地**；**已落地（最小版）**：时间追踪粗算（`eff_time`；不做图/UI）、DSH 会话**只读草稿**（`tools/session_digest.mjs` → `工作台/inbox-sessions/`；不写账本/不进插件/不自动认领）；**仍未做**：甘特图、多用户、外部服务/付费 API（用前须明确授权与预算、先说清费用与数据去向）；自动入账/自动摘要不做。
 
+### v1.4 用法补充（cited/how、复犯候选、别名召回、team 锁/对账、周报健康）
+
+- **引用对账**：`eff_verify` / `eff_retro` 可带 `cited: ["H-…","B-…","C-…"]` + `how: "怎么用的"`（`how` 必填；cited 引用要存在——H/C/B/O/E，不存在报错零变更；旧调用不传=照旧）。`eff` 总览 `v14{cited, injected, beliefReview, zeroCitedHeuristics}`、周报 §7 会数"被引用过没有"——**不写 cited 就只会显示"零引用"**。
+- **复犯候选**：`eff_retro` 与周报 §7 返回 `repeatCandidates`——按这条 gap/cause 里的词和已有 H/B/C 比（词面近似，只提示，不改任何卡）。像有人说过 → 链接过去或 `eff_heuristic update`；不像 → 当新教训。
+- **别名召回**：`eff_recall` 自带常见同义/近义组（验证↔对账↔核验、锁↔并发、基线↔fixture、复犯↔重复…）；命中且来自别名时 `why` 会标 `原名~别名`。不是词典，只是省得"换个说法找不到"。
+- **eff_team 锁 + 对账**：写 `team.md` 用本机锁（`team.md.lock`，并发/报错不丢行，陈旧锁 >10s 可抢）；`eff_team{op:"check"}` 只读对账台账 vs 看板/桥（issues 要处理；info 可选；看板/桥读不到只提示）。
+- **周报 §7 健康与趋势**：零引用 H、待复核 B、gap 复犯候选、cited/recall 计数，以及与上一份周报 `counts` 的对比（`trend`）；上一份没有 counts 注释时 `trend:null`。
+
 ## 五、测试与验收
 
 ```powershell
@@ -82,6 +91,7 @@ node _test_v11.mjs    # 80 passed, 0 failed（v1.1 新工具：observe/expect/ve
 node _test_v111.mjs   # 93 passed, 0 failed（v1.1.1：101 条编号压力 + 标题/分隔 + checkpoint + 预期解析/替换 + 基线快照）
 node _test_v112.mjs   # 46 passed, 0 failed（v1.1.2：R 目录解析 12 项 + S 结构校验 34 项；模拟 HOME 测默认，不碰使用者工作台）
 node _test_v13.mjs    # 75 passed, 0 failed（v1.3 最小组合：eff_team list 只读/set/handoff/done/异常表拒写；eff_time 粗算/返工/period；overview v13/find team/digest 协作段）
+node _test_v14.mjs    # 87 passed, 0 failed（v1.4：cited/how 校验与账本、复犯候选、别名召回、overview.v14、周报 §7 健康/trend、team 锁/check、appendLedger 透传；合计 750+45）
 node _test_v12.mjs    # 231 passed, 0 failed（v1.2 完整+v1.2.3 修复：eff_recall 覆盖率打分/同任务/状态加权/阈值/信念 B/只读+recall 账；eff_task 自动 top3 不记账；eff_believe/eff_beliefs 正负/修订/上限/依据校验；eff_verify suspects；eff_digest 经验与信念；跨进程子进程召回；v1.2.1 回归 G 段）
 node _validate.mjs    # 45 passed, 0 failed（元数据/连接点/根目录文件/工作台存在性/_fixture/17 工具/测试文件）
 ```
